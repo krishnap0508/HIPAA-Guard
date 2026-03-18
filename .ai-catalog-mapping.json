@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "agents": {
+    "agents/hipaa-advisor.agent.yml": {
+      "catalog_id": "gid://gitlab/Ai::Catalog::Item/1005297",
+      "name": "HIPAA Advisor",
+      "created_at": "2026-03-18T04:45:29.922Z",
+      "item_consumers": {
+        "group": {
+          "id": "gid://gitlab/Ai::Catalog::ItemConsumer/5495251"
+        },
+        "project": {
+          "id": "gid://gitlab/Ai::Catalog::ItemConsumer/5495252"
+        }
+      },
+      "latest_sync": {
+        "git_tag": "v1.0.0",
+        "catalog_version": "1.0.0",
+        "synced_at": "2026-03-18T04:45:29.922Z",
+        "definition_hash": "fd18b5c4fa24e271"
+      }
+    }
+  },
+  "flows": {
+    "flows/hipaa-guard.flow.yml": {
+      "catalog_id": "gid://gitlab/Ai::Catalog::Item/1005298",
+      "name": "HIPAA-Guard",
+      "created_at": "2026-03-18T04:45:30.851Z",
+      "item_consumers": {
+        "group": {
+          "id": "gid://gitlab/Ai::Catalog::ItemConsumer/5495253"
+        },
+        "project": {
+          "id": "gid://gitlab/Ai::Catalog::ItemConsumer/5495254"
+        }
+      },
+      "latest_sync": {
+        "git_tag": "v1.0.0",
+        "catalog_version": "1.0.0",
+        "synced_at": "2026-03-18T04:45:30.851Z",
+        "definition_hash": "a85901f53b6263bd"
+      }
+    }
+  }
+}
