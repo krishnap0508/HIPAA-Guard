@@ -3,7 +3,7 @@
   "agents": {
     "agents/hipaa-advisor.agent.yml": {
       "catalog_id": "gid://gitlab/Ai::Catalog::Item/1005297",
-      "name": "HIPAA Advisor",
+      "name": "HIPAA-Guard Advisor",
       "created_at": "2026-03-18T04:45:29.922Z",
       "item_consumers": {
         "group": {
@@ -14,10 +14,10 @@
         }
       },
       "latest_sync": {
-        "git_tag": "v1.0.0",
-        "catalog_version": "1.0.0",
-        "synced_at": "2026-03-18T04:45:29.922Z",
-        "definition_hash": "fd18b5c4fa24e271"
+        "git_tag": "v1.0.1",
+        "catalog_version": "1.1.0",
+        "synced_at": "2026-03-18T06:29:11.122Z",
+        "definition_hash": "abcf4d014db0a03f"
       }
     }
   },
@@ -35,10 +35,10 @@
         }
       },
       "latest_sync": {
-        "git_tag": "v1.0.0",
-        "catalog_version": "1.0.0",
-        "synced_at": "2026-03-18T04:45:30.851Z",
-        "definition_hash": "a85901f53b6263bd"
+        "git_tag": "v1.0.1",
+        "catalog_version": "1.1.0",
+        "synced_at": "2026-03-18T06:29:12.376Z",
+        "definition_hash": "6904bcfe63727ca3"
       }
     }
   }
