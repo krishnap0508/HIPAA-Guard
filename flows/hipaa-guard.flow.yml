@@ -12,8 +12,8 @@ definition:
       inputs:
         - "context:goal"
       toolset:
-        - tool_name: "get_issue"
-        - tool_name: "create_issue_note"
+        - get_issue
+        - create_issue_note
       ui_log_events:
         - on_agent_final_answer
         - on_tool_execution_success
@@ -24,7 +24,7 @@ definition:
       inputs:
         - "context:phi_scanner"
       toolset:
-        - tool_name: "create_issue_note"
+        - create_issue_note
       ui_log_events:
         - on_agent_final_answer
         - on_tool_execution_success
@@ -36,7 +36,7 @@ definition:
         - "context:phi_scanner"
         - "context:risk_classifier"
       toolset:
-        - tool_name: "create_issue_note"
+        - create_issue_note
       ui_log_events:
         - on_agent_final_answer
         - on_tool_execution_success
