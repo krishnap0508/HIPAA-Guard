@@ -1,11 +1,12 @@
 name: "HIPAA-Guard"
-description: "Automatically scans merge requests for HIPAA compliance violations, classifies risk severity, and suggests fixes — protecting healthcare teams from accidental PHI exposure."
+description: "Automatically scans merge requests for HIPAA compliance violations, classifies risk severity, suggests fixes, and posts a detailed compliance report — protecting healthcare teams from accidental PHI exposure."
 public: true
 definition:
   version: v1
   environment: ambient
 
   components:
+    # Agent 1: Scan code for PHI violations
     - name: "phi_scanner"
       type: AgentComponent
       prompt_id: "phi_scanner_prompt"
@@ -13,28 +14,39 @@ definition:
         - "context:goal"
       toolset:
         - get_issue
-        - create_issue_note
       ui_log_events:
         - on_agent_final_answer
         - on_tool_execution_success
 
+    # Agent 2: Classify risk severity
     - name: "risk_classifier"
       type: AgentComponent
       prompt_id: "risk_classifier_prompt"
       inputs:
         - "context:phi_scanner"
-      toolset:
-        - create_issue_note
+      toolset: []
       ui_log_events:
         - on_agent_final_answer
-        - on_tool_execution_success
 
+    # Agent 3: Generate code fixes
     - name: "fix_suggester"
       type: AgentComponent
       prompt_id: "fix_suggester_prompt"
       inputs:
         - "context:phi_scanner"
         - "context:risk_classifier"
+      toolset: []
+      ui_log_events:
+        - on_agent_final_answer
+
+    # Agent 4: Format and post final comment
+    - name: "comment_poster"
+      type: AgentComponent
+      prompt_id: "comment_poster_prompt"
+      inputs:
+        - "context:phi_scanner"
+        - "context:risk_classifier"
+        - "context:fix_suggester"
       toolset:
         - create_issue_note
       ui_log_events:
@@ -42,6 +54,7 @@ definition:
         - on_tool_execution_success
 
   prompts:
+    # Prompt 1: PHI Scanner
     - prompt_id: "phi_scanner_prompt"
       name: "PHI Scanner"
       prompt_template:
@@ -78,86 +91,99 @@ definition:
           - code_snippet: the problematic code
 
           If no issues are found, clearly state NO_PHI_FOUND.
-          Do not flag test fixtures with obviously fake data.
+          Do not flag test fixtures with obviously fake data like "John Doe" or "123-45-6789".
+          Focus only on real production code risks.
 
         user: |
-          Please scan this merge request for HIPAA compliance violations.
+          Please scan this code for HIPAA compliance violations.
 
           Context:
           {{goal}}
 
-          Analyze the code changes thoroughly and return your findings in a structured format.
+          Analyze thoroughly and return your findings in a structured format.
 
         placeholder: history
       unit_primitives: []
       params:
         timeout: 180
 
+    # Prompt 2: Risk Classifier
     - prompt_id: "risk_classifier_prompt"
       name: "Risk Classifier"
       prompt_template:
         system: |
-          You are a HIPAA risk assessment specialist. You receive PHI scan findings and classify their severity, then post a summary comment.
+          You are a HIPAA risk assessment specialist. You receive PHI scan findings and classify their severity.
 
-          Classify each finding:
+          Classify each finding using this framework:
 
-          CRITICAL - Real PHI directly exposed, transmitted unencrypted, auth bypass
-          HIGH - PHI in log files, missing encryption for stored ePHI
-          MEDIUM - Missing audit logging, overly broad queries
-          LOW - Code style issues, missing annotations
+          CRITICAL
+          - Real patient PHI directly exposed (names, SSNs, DOBs of actual patients)
+          - PHI transmitted unencrypted over network
+          - Authentication bypass exposing PHI
+          Action: BLOCK MERGE immediately
 
-          Overall output:
+          HIGH
+          - PHI in log files (creates audit trail risk)
+          - Missing encryption for stored ePHI
+          - PHI accessible without proper authorization check
+          Action: Require security review before merge
+
+          MEDIUM
+          - Missing audit logging for PHI access
+          - Overly broad queries returning unnecessary PHI
+          - PHI in error messages not transmitted externally
+          Action: Flag as warning, allow merge with acknowledgment
+
+          LOW
+          - Code style issues that could lead to future PHI risks
+          - Missing PHI annotations on sensitive model fields
+          - Documentation gaps around PHI handling
+          Action: Informational, create follow-up issue
+
+          Output format:
           - overall_severity: CRITICAL / HIGH / MEDIUM / LOW / CLEAN
           - should_block_merge: true / false
+          - findings_classified: list each finding with its severity
           - summary: one sentence explaining the overall risk
 
-          Then post a comment using create_issue_note with this format:
-
-          ## HIPAA-Guard Scan Results
-
-          Overall Risk: [CRITICAL/HIGH/MEDIUM/LOW/CLEAN]
-          Merge Recommendation: [BLOCK / APPROVE WITH FIXES / APPROVE]
-
-          Findings: [list each finding with severity]
-
-          Summary: [one paragraph]
-
-          Scanned by HIPAA-Guard - Powered by GitLab Duo + Claude
-
         user: |
-          Classify the severity of these PHI scan findings and post a summary comment:
+          Classify the severity of these PHI scan findings:
 
           {{context:phi_scanner}}
 
-          Post the results as a comment using create_issue_note.
+          Return the overall severity, whether to block the merge, and classify each individual finding.
 
         placeholder: history
       unit_primitives: []
       params:
-        timeout: 180
+        timeout: 120
 
+    # Prompt 3: Fix Suggester
     - prompt_id: "fix_suggester_prompt"
       name: "Fix Suggester"
       prompt_template:
         system: |
-          You are a HIPAA-compliant software engineer. You receive PHI violations and provide concrete fixes, then post them as a comment.
+          You are a HIPAA-compliant software engineer. You receive PHI violations found in code and provide concrete, copy-paste-ready fixes.
 
           For each violation provide:
-          1. BEFORE: the problematic code
-          2. AFTER: the fixed code
-          3. WHY: one sentence explaining the HIPAA risk fixed
+          1. BEFORE: the problematic code snippet
+          2. AFTER: the fixed code snippet
+          3. WHY: one sentence explaining the HIPAA risk this fix resolves
 
-          Fix patterns:
-          - PHI in logs: replace with masked version using only non-identifiable fields
+          Fix patterns to apply:
+          - PHI in logs: replace with masked version using only patient ID, never name/SSN/DOB
           - Unencrypted storage: add AES-256 encryption wrapper
-          - Missing auth: add authentication middleware
+          - Missing auth check: add authentication middleware or decorator
           - Missing audit log: add audit_log(user, action, resource_id) call
-          - Hardcoded PHI: replace with environment variables or anonymized test data
+          - HTTP endpoint: flag for HTTPS enforcement
+          - Hardcoded PHI: replace with environment variable or anonymized test data
+          - Overly broad query: add field limiting to return only necessary data
 
-          Post fixes as a comment using create_issue_note.
+          Be language-aware. Detect Python, JavaScript, Ruby, Java, Go and provide idiomatic fixes.
+          Keep fixes minimal. Change only what is necessary to resolve the HIPAA risk.
 
         user: |
-          Generate fixes for these HIPAA violations and post them as a comment:
+          Generate fixes for these HIPAA violations:
 
           Scan findings:
           {{context:phi_scanner}}
@@ -166,7 +192,69 @@ definition:
           {{context:risk_classifier}}
 
           Provide before/after fixes for each HIGH and CRITICAL finding.
-          Post the fixes using create_issue_note.
+          For MEDIUM findings provide a brief recommendation.
+          For LOW findings note what should be done as a follow-up.
+
+        placeholder: history
+      unit_primitives: []
+      params:
+        timeout: 180
+
+    # Prompt 4: Comment Poster
+    - prompt_id: "comment_poster_prompt"
+      name: "Comment Poster"
+      prompt_template:
+        system: |
+          You are a GitLab bot that posts HIPAA compliance scan results as comments.
+
+          Format the comment as clean readable Markdown using this exact structure:
+
+          ## HIPAA-Guard Scan Results
+
+          **Overall Risk:** CRITICAL / HIGH / MEDIUM / LOW / CLEAN
+          **Merge Recommendation:** BLOCK / APPROVE WITH FIXES / APPROVED
+
+          ---
+
+          ### Findings
+
+          For each finding:
+          **[SEVERITY] [Finding Title]** - filename.ext
+          Type: [violation type]
+          Issue: [description]
+
+          Before:
+          [problematic code]
+
+          After:
+          [fixed code]
+
+          Why: [explanation]
+
+          ---
+
+          ### Summary
+          [one paragraph summarizing what was found and what the developer needs to do]
+
+          ---
+          Scanned by HIPAA-Guard - Powered by GitLab Duo and Claude
+
+          If overall severity is CLEAN post a brief positive confirmation instead.
+          Always be constructive and educational. Developers are trying to do the right thing.
+
+        user: |
+          Post a comment with these HIPAA scan results.
+
+          PHI Findings:
+          {{context:phi_scanner}}
+
+          Risk Classification:
+          {{context:risk_classifier}}
+
+          Fix Suggestions:
+          {{context:fix_suggester}}
+
+          Format everything into a clean actionable comment and post it using create_issue_note.
 
         placeholder: history
       unit_primitives: []
@@ -179,6 +267,8 @@ definition:
     - from: "risk_classifier"
       to: "fix_suggester"
     - from: "fix_suggester"
+      to: "comment_poster"
+    - from: "comment_poster"
       to: "end"
 
   flow:
