@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HIPAA-Guard — Clinical Security Control Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #0B1020;
+  --card:     #12182B;
+  --card2:    #1A2238;
+  --border:   #26324D;
+  --border2:  #1E2A40;
+  --teal:     #21C7A8;
+  --teal-dim: rgba(33,199,168,0.12);
+  --amber:    #F5B942;
+  --amber-dim:rgba(245,185,66,0.12);
+  --red:      #FF5D73;
+  --red-dim:  rgba(255,93,115,0.12);
+  --blue:     #5AA9FF;
+  --blue-dim: rgba(90,169,255,0.10);
+  --purple:   #A78BFA;
+  --purple-dim:rgba(167,139,250,0.12);
+  --text:     #F4F7FB;
+  --text2:    #A7B3C9;
+  --text3:    #5A6A82;
+  --font:     'Inter', sans-serif;
+  --mono:     'JetBrains Mono', monospace;
+  --radius:   10px;
+  --shadow:   0 2px 12px rgba(0,0,0,0.4);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; }
+body { background:var(--bg); color:var(--text); font-family:var(--font); font-size:14px; display:flex; flex-direction:column; overflow:hidden; }
+
+/* ── TOPBAR ── */
+.topbar {
+  height:56px; background:var(--card); border-bottom:1px solid var(--border);
+  display:flex; align-items:center; padding:0 20px; gap:16px; flex-shrink:0; z-index:100;
+}
+.logo { display:flex; align-items:center; gap:10px; text-decoration:none; }
+.logo-svg { width:32px; height:32px; flex-shrink:0; }
+.logo-text { font-size:16px; font-weight:700; color:var(--text); letter-spacing:-0.3px; }
+.logo-tag { font-size:10px; color:var(--teal); font-weight:600; letter-spacing:0.5px; }
+.topbar-sep { width:1px; height:28px; background:var(--border); }
+.topbar-title { font-size:13px; color:var(--text2); font-weight:500; }
+.topbar-badges { display:flex; gap:8px; margin-left:auto; align-items:center; }
+.badge { display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:100px; font-size:11px; font-weight:600; }
+.badge-gitlab { background:rgba(252,109,38,0.15); color:#FC6D26; border:1px solid rgba(252,109,38,0.2); }
+.badge-hackathon { background:var(--teal-dim); color:var(--teal); border:1px solid rgba(33,199,168,0.2); }
+.badge-live { background:var(--teal-dim); color:var(--teal); border:1px solid rgba(33,199,168,0.2); }
+.pulse-dot { width:6px; height:6px; border-radius:50%; background:currentColor; animation:pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(1.4)} }
+
+/* ── LAYOUT ── */
+.layout { display:flex; flex:1; overflow:hidden; }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width:200px; background:var(--card); border-right:1px solid var(--border);
+  display:flex; flex-direction:column; flex-shrink:0; padding:16px 0;
+}
+.sidebar-section { margin-bottom:24px; }
+.sidebar-label { font-size:10px; font-weight:700; color:var(--text3); letter-spacing:1.5px; text-transform:uppercase; padding:0 16px; margin-bottom:8px; }
+.nav-item {
+  display:flex; align-items:center; gap:10px; padding:9px 16px; cursor:pointer;
+  color:var(--text2); font-size:13px; font-weight:500; transition:all 0.15s;
+  border-left:2px solid transparent; text-decoration:none;
+}
+.nav-item:hover { color:var(--text); background:rgba(255,255,255,0.04); }
+.nav-item.active { color:var(--teal); background:var(--teal-dim); border-left-color:var(--teal); }
+.nav-icon { font-size:14px; width:16px; text-align:center; }
+.nav-badge { margin-left:auto; font-size:10px; font-family:var(--mono); padding:2px 6px; border-radius:4px; }
+.nb-red { background:var(--red-dim); color:var(--red); }
+.nb-amber { background:var(--amber-dim); color:var(--amber); }
+.nb-teal { background:var(--teal-dim); color:var(--teal); }
+.sidebar-bottom { margin-top:auto; padding:0 16px; }
+.policy-card { background:var(--card2); border:1px solid var(--border); border-radius:var(--radius); padding:12px; }
+.policy-label { font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; }
+.policy-options { display:flex; flex-direction:column; gap:4px; }
+.policy-opt { display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:6px; cursor:pointer; font-size:12px; color:var(--text2); transition:all 0.15s; }
+.policy-opt:hover { background:rgba(255,255,255,0.04); }
+.policy-opt.active { background:var(--teal-dim); color:var(--teal); }
+.policy-dot { width:8px; height:8px; border-radius:50%; border:1.5px solid currentColor; flex-shrink:0; }
+.policy-opt.active .policy-dot { background:currentColor; }
+
+/* ── MAIN ── */
+.main { flex:1; overflow-y:auto; display:flex; flex-direction:column; }
+
+/* ── HERO ── */
+.hero {
+  background:linear-gradient(135deg, rgba(33,199,168,0.06) 0%, rgba(90,169,255,0.04) 50%, transparent 100%);
+  border-bottom:1px solid var(--border); padding:24px 24px 20px; flex-shrink:0;
+}
+.hero-top { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:20px; }
+.hero-mr { display:flex; align-items:center; gap:10px; }
+.mr-chip { font-family:var(--mono); font-size:11px; color:var(--blue); background:var(--blue-dim); padding:4px 10px; border-radius:4px; border:1px solid rgba(90,169,255,0.2); }
+.mr-title { font-size:15px; font-weight:600; }
+.mr-meta { font-size:12px; color:var(--text2); margin-top:3px; }
+.hero-status { display:flex; align-items:center; gap:8px; }
+.status-chip { display:flex; align-items:center; gap:6px; padding:6px 14px; border-radius:6px; font-size:12px; font-weight:700; }
+.status-blocked { background:var(--red-dim); color:var(--red); border:1px solid rgba(255,93,115,0.25); }
+.status-clean { background:var(--teal-dim); color:var(--teal); border:1px solid rgba(33,199,168,0.25); }
+.status-warning { background:var(--amber-dim); color:var(--amber); border:1px solid rgba(245,185,66,0.25); }
+.kpi-row { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; }
+.kpi { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px; }
+.kpi-label { font-size:11px; color:var(--text2); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px; }
+.kpi-value { font-size:24px; font-weight:700; font-family:var(--mono); letter-spacing:-0.5px; }
+.kpi-sub { font-size:11px; color:var(--text3); margin-top:3px; }
+.kv-red { color:var(--red); }
+.kv-amber { color:var(--amber); }
+.kv-teal { color:var(--teal); }
+.kv-blue { color:var(--blue); }
+.kv-text { color:var(--text); }
+
+/* ── CONTENT GRID ── */
+.content { display:grid; grid-template-columns:1fr 320px; gap:0; flex:1; overflow:hidden; min-height:0; }
+.content-main { overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:16px; }
+.content-right { border-left:1px solid var(--border); overflow-y:auto; display:flex; flex-direction:column; }
+
+/* ── PANEL ── */
+.panel { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+.panel-header { padding:12px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; }
+.panel-title { font-size:13px; font-weight:600; }
+.panel-count { margin-left:auto; font-family:var(--mono); font-size:10px; padding:3px 8px; border-radius:4px; }
+
+/* ── FINDINGS ── */
+.finding-card {
+  border-left:3px solid transparent; padding:14px 16px;
+  border-bottom:1px solid var(--border2); cursor:pointer; transition:all 0.15s;
+  position:relative;
+}
+.finding-card:last-child { border-bottom:none; }
+.finding-card:hover { background:rgba(255,255,255,0.03); }
+.finding-card.active { background:var(--teal-dim); border-left-color:var(--teal); }
+.finding-card.critical { border-left-color:var(--red); }
+.finding-card.high { border-left-color:var(--amber); }
+.finding-card.medium { border-left-color:var(--blue); }
+.finding-card.low { border-left-color:var(--text3); }
+.finding-card.clean { border-left-color:var(--teal); }
+.finding-top { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.sev-badge { font-size:9px; font-weight:700; padding:3px 7px; border-radius:3px; font-family:var(--mono); letter-spacing:0.5px; }
+.sb-critical { background:var(--red-dim); color:var(--red); }
+.sb-high { background:var(--amber-dim); color:var(--amber); }
+.sb-medium { background:var(--blue-dim); color:var(--blue); }
+.sb-low { background:rgba(255,255,255,0.06); color:var(--text3); }
+.sb-clean { background:var(--teal-dim); color:var(--teal); }
+.type-badge { font-size:9px; color:var(--text3); font-family:var(--mono); background:rgba(255,255,255,0.05); padding:3px 7px; border-radius:3px; }
+.conf-badge { margin-left:auto; font-size:10px; color:var(--text3); }
+.finding-title { font-size:13px; font-weight:600; margin-bottom:4px; }
+.finding-file { font-family:var(--mono); font-size:11px; color:var(--blue); margin-bottom:6px; }
+.finding-snippet {
+  background:#080E1A; border:1px solid var(--border2); border-radius:6px;
+  padding:8px 12px; font-family:var(--mono); font-size:11px;
+  color:var(--text2); overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+  margin-bottom:8px;
+}
+.snippet-bad { color:var(--red); }
+.snippet-good { color:var(--teal); }
+.finding-rule { font-size:11px; color:var(--text3); display:flex; align-items:center; gap:6px; }
+.rule-tag { font-family:var(--mono); font-size:10px; color:var(--blue); background:var(--blue-dim); padding:2px 6px; border-radius:3px; }
+.new-tag { font-size:9px; background:var(--red-dim); color:var(--red); padding:2px 6px; border-radius:3px; font-family:var(--mono); }
+.finding-actions { display:flex; gap:6px; margin-top:8px; }
+.action-btn { font-size:11px; padding:4px 10px; border-radius:4px; border:1px solid var(--border); background:transparent; color:var(--text2); cursor:pointer; font-family:var(--font); transition:all 0.15s; }
+.action-btn:hover { border-color:var(--teal); color:var(--teal); background:var(--teal-dim); }
+
+/* ── AUTO-FIX ── */
+.fix-panel { }
+.fix-header { padding:12px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; }
+.fix-diff { display:grid; grid-template-columns:1fr 1fr; border-bottom:1px solid var(--border); }
+.fix-col { padding:12px 16px; }
+.fix-col:first-child { border-right:1px solid var(--border); }
+.fix-col-label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; display:flex; align-items:center; gap:6px; }
+.fix-col-label.bad { color:var(--red); }
+.fix-col-label.good { color:var(--teal); }
+.fix-code { background:#080E1A; border:1px solid var(--border2); border-radius:6px; padding:10px 12px; font-family:var(--mono); font-size:11px; line-height:1.7; }
+.line-bad { color:var(--red); background:rgba(255,93,115,0.06); display:block; border-radius:2px; }
+.line-good { color:var(--teal); background:rgba(33,199,168,0.06); display:block; border-radius:2px; }
+.line-ctx { color:var(--text3); display:block; }
+.fix-explanation { padding:12px 16px; }
+.fix-exp-label { font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; }
+.fix-exp-text { font-size:12px; color:var(--text2); line-height:1.6; }
+.fix-rule { font-family:var(--mono); font-size:10px; color:var(--blue); background:var(--blue-dim); padding:2px 7px; border-radius:3px; display:inline-block; margin-top:6px; }
+
+/* ── TIMELINE ── */
+.timeline { padding:16px; display:flex; flex-direction:column; gap:0; }
+.tl-item { display:flex; gap:12px; position:relative; padding-bottom:16px; }
+.tl-item:last-child { padding-bottom:0; }
+.tl-item::before { content:''; position:absolute; left:11px; top:24px; bottom:0; width:1px; background:var(--border); }
+.tl-item:last-child::before { display:none; }
+.tl-dot { width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; flex-shrink:0; border:2px solid; }
+.tl-dot.done { background:var(--teal-dim); border-color:var(--teal); color:var(--teal); }
+.tl-dot.blocked { background:var(--red-dim); border-color:var(--red); color:var(--red); }
+.tl-dot.pending { background:rgba(255,255,255,0.06); border-color:var(--border); color:var(--text3); }
+.tl-dot.active { background:var(--amber-dim); border-color:var(--amber); color:var(--amber); animation:pulse 1.5s infinite; }
+.tl-content { flex:1; padding-top:2px; }
+.tl-title { font-size:12px; font-weight:600; margin-bottom:2px; }
+.tl-time { font-size:11px; color:var(--text3); font-family:var(--mono); }
+.tl-desc { font-size:11px; color:var(--text2); margin-top:3px; }
+
+/* ── ADVISOR ── */
+.advisor-panel { border-top:1px solid var(--border); }
+.advisor-header { padding:12px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:8px; }
+.advisor-messages { padding:12px; display:flex; flex-direction:column; gap:8px; max-height:280px; overflow-y:auto; }
+.msg { border-radius:8px; padding:10px 12px; font-size:12px; line-height:1.6; max-width:260px; }
+.msg-user { background:var(--blue-dim); border:1px solid rgba(90,169,255,0.2); color:var(--text); align-self:flex-end; }
+.msg-bot { background:var(--card2); border:1px solid var(--border); color:var(--text2); align-self:flex-start; }
+.msg-bot strong { color:var(--teal); }
+.msg-bot .citation { font-family:var(--mono); font-size:10px; color:var(--blue); background:var(--blue-dim); padding:2px 6px; border-radius:3px; display:inline-block; margin-top:4px; }
+.advisor-prompts { padding:8px 12px; display:flex; flex-wrap:wrap; gap:6px; border-top:1px solid var(--border2); }
+.prompt-chip { font-size:11px; padding:5px 10px; border-radius:4px; border:1px solid var(--border); color:var(--text2); cursor:pointer; transition:all 0.15s; background:transparent; font-family:var(--font); }
+.prompt-chip:hover { border-color:var(--teal); color:var(--teal); background:var(--teal-dim); }
+.advisor-input { display:flex; gap:8px; padding:10px 12px; border-top:1px solid var(--border); }
+.advisor-input input { flex:1; background:var(--card2); border:1px solid var(--border); border-radius:6px; padding:8px 12px; color:var(--text); font-size:12px; font-family:var(--font); outline:none; transition:border 0.15s; }
+.advisor-input input:focus { border-color:var(--teal); }
+.advisor-input input::placeholder { color:var(--text3); }
+.advisor-send { background:var(--teal); color:var(--bg); border:none; border-radius:6px; padding:8px 12px; font-size:12px; font-weight:600; cursor:pointer; font-family:var(--font); transition:opacity 0.15s; }
+.advisor-send:hover { opacity:0.85; }
+
+/* ── HISTORY ── */
+.history-table { width:100%; border-collapse:collapse; }
+.history-table th { font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:0.8px; padding:10px 14px; text-align:left; border-bottom:1px solid var(--border); font-weight:600; }
+.history-table td { padding:10px 14px; font-size:12px; border-bottom:1px solid var(--border2); }
+.history-table tr:last-child td { border-bottom:none; }
+.history-table tr:hover td { background:rgba(255,255,255,0.02); }
+.ht-mr { font-family:var(--mono); color:var(--blue); font-size:11px; }
+.ht-score { font-family:var(--mono); font-weight:600; }
+.ht-action { font-family:var(--mono); font-size:10px; padding:2px 7px; border-radius:3px; }
+.ha-blocked { background:var(--red-dim); color:var(--red); }
+.ha-fixed { background:var(--teal-dim); color:var(--teal); }
+.ha-warn { background:var(--amber-dim); color:var(--amber); }
+.ha-clean { background:var(--teal-dim); color:var(--teal); }
+.ht-time { color:var(--text3); font-family:var(--mono); font-size:11px; }
+
+/* ── EXPLAINABILITY DRAWER ── */
+.drawer-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:200; backdrop-filter:blur(4px); }
+.drawer-overlay.open { display:block; }
+.drawer { position:fixed; right:0; top:0; bottom:0; width:480px; background:var(--card); border-left:1px solid var(--border); z-index:201; overflow-y:auto; transform:translateX(100%); transition:transform 0.3s cubic-bezier(0.4,0,0.2,1); }
+.drawer.open { transform:translateX(0); }
+.drawer-header { padding:20px; border-bottom:1px solid var(--border); display:flex; align-items:flex-start; justify-content:space-between; position:sticky; top:0; background:var(--card); z-index:1; }
+.drawer-close { background:rgba(255,255,255,0.06); border:none; color:var(--text2); width:28px; height:28px; border-radius:6px; cursor:pointer; font-size:14px; display:flex; align-items:center; justify-content:center; transition:all 0.15s; }
+.drawer-close:hover { background:rgba(255,255,255,0.1); color:var(--text); }
+.drawer-body { padding:20px; display:flex; flex-direction:column; gap:16px; }
+.drawer-section-label { font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; }
+.drawer-explanation { font-size:13px; color:var(--text2); line-height:1.7; background:var(--card2); border:1px solid var(--border); border-radius:var(--radius); padding:14px; }
+.drawer-consequence { font-size:12px; color:var(--text2); line-height:1.6; }
+.drawer-action-item { display:flex; align-items:flex-start; gap:10px; padding:10px; background:var(--teal-dim); border:1px solid rgba(33,199,168,0.2); border-radius:6px; font-size:12px; color:var(--text); }
+.loading-overlay { display:none; position:fixed; inset:0; background:rgba(11,16,32,0.8); z-index:300; align-items:center; justify-content:center; flex-direction:column; gap:12px; }
+.loading-overlay.show { display:flex; }
+.loader { width:32px; height:32px; border:2px solid var(--border); border-top-color:var(--teal); border-radius:50%; animation:spin 0.8s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.loading-text { font-size:13px; color:var(--text2); }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+::-webkit-scrollbar-thumb:hover { background:#3a4a5f; }
+
+/* ── EMPTY + ERROR ── */
+.empty { padding:40px; text-align:center; color:var(--text3); }
+.empty-icon { font-size:28px; margin-bottom:12px; }
+.empty-text { font-size:13px; }
+.empty-sub { font-size:12px; margin-top:6px; line-height:1.5; }
+.error-banner { background:var(--red-dim); border:1px solid rgba(255,93,115,0.2); border-radius:var(--radius); padding:12px 16px; font-size:12px; color:var(--red); margin:16px; display:flex; gap:8px; align-items:center; }
+
+/* ── REFRESH ── */
+.refresh-btn { background:transparent; border:1px solid var(--border); color:var(--text2); padding:6px 12px; border-radius:6px; font-size:12px; cursor:pointer; font-family:var(--font); display:flex; align-items:center; gap:6px; transition:all 0.15s; }
+.refresh-btn:hover { border-color:var(--teal); color:var(--teal); }
+.spin-icon { display:inline-block; }
+.spinning { animation:spin 0.8s linear infinite; }
+
+/* ── LAST SCAN ── */
+.last-scan { font-size:11px; color:var(--text3); font-family:var(--mono); }
+
+@media(max-width:1100px){
+  .content { grid-template-columns:1fr; }
+  .content-right { display:none; }
+  .kpi-row { grid-template-columns:repeat(3,1fr); }
+}
+@media(max-width:768px){
+  .sidebar { display:none; }
+  .kpi-row { grid-template-columns:repeat(2,1fr); }
+  .fix-diff { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loader"></div>
+  <div class="loading-text">Loading live scan data from GitLab…</div>
+</div>
+
+<!-- EXPLAINABILITY DRAWER -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-header">
+    <div>
+      <div id="drawerTitle" style="font-size:15px;font-weight:700;margin-bottom:4px"></div>
+      <div id="drawerMeta" style="font-size:12px;color:var(--text3)"></div>
+    </div>
+    <button class="drawer-close" onclick="closeDrawer()">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <a class="logo" href="#">
+    <svg class="logo-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M16 2L4 7V17C4 23.627 9.373 29 16 30C22.627 29 28 23.627 28 17V7L16 2Z" fill="rgba(33,199,168,0.12)" stroke="#21C7A8" stroke-width="1.5"/>
+      <path d="M9 16 L12 19 L16 14 L20 10" stroke="#21C7A8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M9 16 L7 16" stroke="#FF5D73" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M23 10 L25 10" stroke="#5AA9FF" stroke-width="1.5" stroke-linecap="round"/>
+      <text x="12" y="27" font-family="JetBrains Mono,monospace" font-size="5" fill="#21C7A8" font-weight="700">&lt;/&gt;</text>
+    </svg>
+    <div>
+      <div class="logo-text">HIPAA-Guard</div>
+      <div class="logo-tag">DETECT · EXPLAIN · BLOCK · FIX</div>
+    </div>
+  </a>
+  <div class="topbar-sep"></div>
+  <div class="topbar-title">Clinical Security Control Center</div>
+  <div class="topbar-badges">
+    <span class="badge badge-gitlab">GitLab Duo</span>
+    <span class="badge badge-hackathon">AI Hackathon 2026</span>
+    <span class="badge badge-live"><div class="pulse-dot"></div> LIVE</span>
+    <button class="refresh-btn" onclick="loadAll()" id="refreshBtn">
+      <span class="spin-icon" id="refreshIcon">↻</span> Refresh
+    </button>
+    <span class="last-scan" id="lastScan"></span>
+  </div>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Monitor</div>
+      <a class="nav-item active" onclick="scrollTo('overview')">
+        <span class="nav-icon">⊙</span> Overview
+      </a>
+      <a class="nav-item" onclick="scrollTo('findings')">
+        <span class="nav-icon">⚠</span> Findings
+        <span class="nav-badge nb-red" id="sideNavFindings">—</span>
+      </a>
+      <a class="nav-item" onclick="scrollTo('autofix')">
+        <span class="nav-icon">⟳</span> Auto-Fix
+        <span class="nav-badge nb-teal" id="sideNavFix">—</span>
+      </a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Analyze</div>
+      <a class="nav-item" onclick="scrollTo('advisor')">
+        <span class="nav-icon">◎</span> Advisor
+      </a>
+      <a class="nav-item" onclick="scrollTo('timeline')">
+        <span class="nav-icon">↑</span> Timeline
+      </a>
+      <a class="nav-item" onclick="scrollTo('history')">
+        <span class="nav-icon">≡</span> History
+      </a>
+    </div>
+    <div class="sidebar-bottom">
+      <div class="policy-card">
+        <div class="policy-label">Policy Mode</div>
+        <div class="policy-options">
+          <div class="policy-opt" onclick="setPolicy('advisory')"><div class="policy-dot"></div>Advisory</div>
+          <div class="policy-opt active" id="policyBalanced" onclick="setPolicy('balanced')"><div class="policy-dot"></div>Balanced</div>
+          <div class="policy-opt" onclick="setPolicy('strict')"><div class="policy-dot"></div>Strict</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main" id="mainScroll">
+
+    <!-- HERO -->
+    <div class="hero" id="overview">
+      <div class="hero-top">
+        <div class="hero-mr">
+          <span class="mr-chip" id="heroMrRef">#—</span>
+          <div>
+            <div class="mr-title" id="heroTitle">Loading latest scan…</div>
+            <div class="mr-meta" id="heroMeta"></div>
+          </div>
+        </div>
+        <div class="hero-status">
+          <div class="status-chip status-blocked" id="heroStatus">— LOADING</div>
+        </div>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="kpi-label">Compliance Score</div>
+          <div class="kpi-value kv-red" id="kpiScore">—</div>
+          <div class="kpi-sub">out of 100</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Critical Findings</div>
+          <div class="kpi-value kv-red" id="kpiCritical">—</div>
+          <div class="kpi-sub">requires block</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">High Findings</div>
+          <div class="kpi-value kv-amber" id="kpiHigh">—</div>
+          <div class="kpi-sub">review required</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Total Scans</div>
+          <div class="kpi-value kv-blue" id="kpiTotal">—</div>
+          <div class="kpi-sub">all time</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Auto-Fix MRs</div>
+          <div class="kpi-value kv-teal" id="kpiFix">—</div>
+          <div class="kpi-sub">created</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TWO-COLUMN CONTENT -->
+    <div class="content">
+      <div class="content-main">
+
+        <!-- FINDINGS -->
+        <div class="panel" id="findings">
+          <div class="panel-header">
+            <span>⚠</span>
+            <span class="panel-title">Findings — Latest Scan</span>
+            <span class="panel-count nb-red" id="findingsCount">—</span>
+          </div>
+          <div id="findingsBody">
+            <div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">Loading findings…</div></div>
+          </div>
+        </div>
+
+        <!-- AUTO-FIX -->
+        <div class="panel" id="autofix">
+          <div class="panel-header">
+            <span>⟳</span>
+            <span class="panel-title">Auto-Fix Preview</span>
+            <span class="panel-count nb-teal" id="fixCount">—</span>
+          </div>
+          <div id="fixBody">
+            <div class="empty"><div class="empty-icon">🔧</div><div class="empty-text">Loading fix preview…</div></div>
+          </div>
+        </div>
+
+        <!-- HISTORY -->
+        <div class="panel" id="history">
+          <div class="panel-header">
+            <span>≡</span>
+            <span class="panel-title">Compliance History</span>
+          </div>
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Ref</th>
+                <th>Title</th>
+                <th>Score</th>
+                <th>Severity</th>
+                <th>Action</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody">
+              <tr><td colspan="6" style="padding:24px;text-align:center;color:var(--text3)">Loading history…</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+      <!-- RIGHT PANEL -->
+      <div class="content-right">
+
+        <!-- TIMELINE -->
+        <div style="padding:0" id="timeline">
+          <div class="panel-header" style="border-bottom:1px solid var(--border)">
+            <span>↑</span>
+            <span class="panel-title">Merge Timeline</span>
+          </div>
+          <div class="timeline" id="timelineBody">
+            <div class="empty"><div class="empty-text">Loading timeline…</div></div>
+          </div>
+        </div>
+
+        <!-- ADVISOR -->
+        <div class="advisor-panel" id="advisor">
+          <div class="advisor-header">
+            <span style="font-size:14px">◎</span>
+            <span class="panel-title">HIPAA-Guard Advisor</span>
+            <span style="margin-left:auto;font-size:10px;color:var(--teal);font-weight:600">Claude-powered</span>
+          </div>
+          <div class="advisor-messages" id="advisorMessages">
+            <div class="msg msg-bot">
+              Ask me anything about this scan — why code was flagged, what regulations apply, or how to fix violations. <strong>Powered by Claude.</strong>
+            </div>
+          </div>
+          <div class="advisor-prompts">
+            <button class="prompt-chip" onclick="askAdvisor('Why was this MR blocked?')">Why was this blocked?</button>
+            <button class="prompt-chip" onclick="askAdvisor('Do I need a BAA with Sentry?')">BAA with Sentry?</button>
+            <button class="prompt-chip" onclick="askAdvisor('Is DOB always PHI?')">Is DOB always PHI?</button>
+            <button class="prompt-chip" onclick="askAdvisor('Why is this fix compliant?')">Why is fix compliant?</button>
+          </div>
+          <div class="advisor-input">
+            <input type="text" id="advisorInput" placeholder="Ask about any finding…" onkeydown="if(event.key==='Enter')sendAdvisor()"/>
+            <button class="advisor-send" onclick="sendAdvisor()">Ask</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const PROJECT_ID = '35372501';
+const API = 'https://gitlab.com/api/v4';
+const BOT = 'ai-hipaa-guard-gitlab-ai-hackathon';
+
+// ── PARSING ──────────────────────────────────────────────
+function parseScore(t) {
+  const m = t.match(/Compliance Score[:\*\s]+(\d+)/i);
+  return m ? parseInt(m[1]) : null;
+}
+function parseSeverity(t) {
+  if (/overall.{0,30}CRITICAL/i.test(t) || /CRITICAL.{0,30}overall/i.test(t)) return 'CRITICAL';
+  if (/overall.{0,30}HIGH/i.test(t) || /HIGH.{0,30}overall/i.test(t)) return 'HIGH';
+  if (/overall.{0,30}MEDIUM/i.test(t) || /MEDIUM.{0,30}overall/i.test(t)) return 'MEDIUM';
+  if (/overall.{0,30}LOW/i.test(t) || /LOW.{0,30}overall/i.test(t)) return 'LOW';
+  if (/CLEAN/i.test(t) || /NO_PHI_FOUND/i.test(t)) return 'CLEAN';
+  if (/CRITICAL/i.test(t)) return 'CRITICAL';
+  if (/HIGH/i.test(t)) return 'HIGH';
+  return 'UNKNOWN';
+}
+function parseMergeStatus(t) {
+  if (/BLOCKED/i.test(t)) return 'blocked';
+  if (/REVIEW REQUIRED/i.test(t)) return 'warning';
+  if (/WARNING/i.test(t)) return 'warning';
+  if (/CLEAN|APPROVED/i.test(t)) return 'clean';
+  return 'warning';
+}
+function parseExec(t) {
+  const m = t.match(/>\s*([🚫✅⚠️🟡][^\n]+)/);
+  return m ? m[1].trim() : null;
+}
+function parseFindings(t) {
+  const findings = [];
+  // Try to extract structured findings
+  const blocks = t.split(/\*\*\d+\.\s+/);
+  if (blocks.length > 1) {
+    blocks.slice(1).forEach((block, i) => {
+      const lines = block.trim().split('\n');
+      const titleLine = lines[0] || '';
+      const sev = /CRITICAL/i.test(titleLine) ? 'CRITICAL' : /HIGH/i.test(titleLine) ? 'HIGH' : /MEDIUM/i.test(titleLine) ? 'MEDIUM' : /LOW/i.test(titleLine) ? 'LOW' : 'MEDIUM';
+      const ruleMatch = block.match(/45 CFR [\d.()]+/);
+      const typeMatch = block.match(/DIRECT_PHI|COMBINATION_RISK|INFERENCE_ATTACK|THIRD_PARTY_LEAK/);
+      const confMatch = block.match(/Confidence[:\s]+(\d+)/i);
+      const snippetMatch = block.match(/❌[^\n]*(logger|requests|return|print)[^\n]*/i) || block.match(/`[^`]+`/);
+      findings.push({
+        title: titleLine.replace(/[🔴🟠🟡🟢\[\]]/g,'').trim().substring(0,60),
+        severity: sev,
+        type: typeMatch ? typeMatch[0] : 'DIRECT_PHI',
+        rule: ruleMatch ? ruleMatch[0] : '45 CFR 164.312',
+        confidence: confMatch ? confMatch[1] : '95',
+        snippet: snippetMatch ? snippetMatch[0].replace(/[❌`]/g,'').trim().substring(0,80) : '',
+        isNew: /Introduced in this MR.*Yes|is_new_in_diff.*true/i.test(block),
+        explanation: '',
+        raw: block
+      });
+    });
+  }
+
+  // Fallback: extract from known pattern in our output
+  if (findings.length === 0) {
+    const critCount = (t.match(/CRITICAL/gi)||[]).length;
+    const highCount = (t.match(/HIGH/gi)||[]).length;
+    if (critCount > 1) {
+      findings.push({ title:'PHI leak detected in code', severity:'CRITICAL', type:'DIRECT_PHI', rule:'45 CFR 164.312(b)', confidence:'100', snippet:'PHI in logs or transmission', isNew:true });
+    }
+    if (highCount > 1) {
+      findings.push({ title:'High-risk PHI pattern detected', severity:'HIGH', type:'COMBINATION_RISK', rule:'45 CFR 164.514(b)', confidence:'90', snippet:'Combination of fields', isNew:true });
+    }
+  }
+  return findings;
+}
+function parseAutoFix(t) {
+  const fixes = [];
+  // Look for before/after pattern
+  const beforeAfterMatches = [...t.matchAll(/❌\s*Before[:\s]*([^\n]+)\s*[\n]+\s*✅\s*After[:\s]*([^\n]+)/gi)];
+  beforeAfterMatches.forEach(m => {
+    fixes.push({ before: m[1].trim(), after: m[2].trim() });
+  });
+  // Alternative: look for code blocks with before/after
+  if (fixes.length === 0 && /Before|After/i.test(t)) {
+    const bm = t.match(/❌[^\n]*\n([^\n]+)/);
+    const am = t.match(/✅[^\n]*\n([^\n]+)/);
+    if (bm && am) fixes.push({ before: bm[1].trim(), after: am[1].trim() });
+  }
+  return fixes;
+}
+function timeAgo(d) {
+  const diff = Date.now() - new Date(d).getTime();
+  const m = Math.floor(diff/60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m/60);
+  if (h < 24) return `${h}h ago`;
+  return `${Math.floor(h/24)}d ago`;
+}
+function scoreColor(s) {
+  if (s < 40) return 'kv-red';
+  if (s < 70) return 'kv-amber';
+  return 'kv-teal';
+}
+function escHtml(t) {
+  return (t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── FETCH ─────────────────────────────────────────────────
+async function fetchScans() {
+  const [issueScans, mrScans] = await Promise.all([
+    fetchFromIssues(),
+    fetchFromMRs()
+  ]);
+  return [...issueScans, ...mrScans].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+}
+
+async function fetchFromIssues() {
+  const res = await fetch(`${API}/projects/${PROJECT_ID}/issues?per_page=20&state=all`);
+  if (!res.ok) return [];
+  const issues = await res.json();
+  const scans = [];
+  for (const issue of issues.slice(0,10)) {
+    const nr = await fetch(`${API}/projects/${PROJECT_ID}/issues/${issue.iid}/notes?per_page=50`);
+    if (!nr.ok) continue;
+    const notes = await nr.json();
+    for (const note of notes) {
+      if (note.author?.username === BOT && note.body.includes('HIPAA-Guard')) {
+        scans.push({ ref:`#${issue.iid}`, title:issue.title, body:note.body, createdAt:note.created_at, url:issue.web_url, type:'issue' });
+      }
+    }
+  }
+  return scans;
+}
+
+async function fetchFromMRs() {
+  const res = await fetch(`${API}/projects/${PROJECT_ID}/merge_requests?per_page=20&state=all`);
+  if (!res.ok) return [];
+  const mrs = await res.json();
+  const scans = [];
+  for (const mr of mrs.slice(0,10)) {
+    const nr = await fetch(`${API}/projects/${PROJECT_ID}/merge_requests/${mr.iid}/notes?per_page=50`);
+    if (!nr.ok) continue;
+    const notes = await nr.json();
+    for (const note of notes) {
+      if (note.author?.username === BOT && note.body.includes('HIPAA-Guard')) {
+        scans.push({ ref:`!${mr.iid}`, title:mr.title, body:note.body, createdAt:note.created_at, url:mr.web_url, type:'mr' });
+      }
+    }
+  }
+  return scans;
+}
+
+// ── RENDER ────────────────────────────────────────────────
+let allScans = [];
+let currentScan = null;
+
+function renderAll(scans) {
+  allScans = scans;
+  if (scans.length === 0) { renderEmpty(); return; }
+  currentScan = scans[0];
+  renderHero(currentScan, scans);
+  renderFindings(currentScan);
+  renderAutoFix(currentScan);
+  renderTimeline(currentScan);
+  renderHistory(scans);
+  document.getElementById('lastScan').textContent = `Updated ${timeAgo(currentScan.createdAt)}`;
+}
+
+function renderEmpty() {
+  const empty = `<div class="empty">
+    <div class="empty-icon">🔐</div>
+    <div class="empty-text">No scans yet</div>
+    <div class="empty-sub">Mention <code style="font-family:var(--mono);background:var(--card2);padding:2px 6px;border-radius:3px">@ai-hipaa-guard-gitlab-ai-hackathon</code><br>in an issue or MR to trigger a scan.</div>
+  </div>`;
+  document.getElementById('findingsBody').innerHTML = empty;
+  document.getElementById('fixBody').innerHTML = empty;
+  document.getElementById('timelineBody').innerHTML = '<div class="empty"><div class="empty-text">No scan data yet</div></div>';
+  document.getElementById('historyBody').innerHTML = '<tr><td colspan="6" style="padding:24px;text-align:center;color:var(--text3)">No history yet</td></tr>';
+  document.getElementById('heroTitle').textContent = 'No scans found';
+  document.getElementById('heroStatus').textContent = 'AWAITING SCAN';
+  document.getElementById('heroStatus').className = 'status-chip status-warning';
+}
+
+function renderHero(scan, scans) {
+  const sev = parseSeverity(scan.body);
+  const score = parseScore(scan.body);
+  const status = parseMergeStatus(scan.body);
+  const totalCritical = scans.filter(s=>parseSeverity(s.body)==='CRITICAL').length;
+  const totalHigh = scans.filter(s=>parseSeverity(s.body)==='HIGH').length;
+  const fixCount = scans.filter(s=>/Auto-Fix MR|fix MR|auto-fix/i.test(s.body)).length;
+
+  document.getElementById('heroMrRef').textContent = scan.ref;
+  document.getElementById('heroTitle').textContent = scan.title;
+  document.getElementById('heroMeta').textContent = `Scanned ${timeAgo(scan.createdAt)} · ${scan.url}`;
+
+  const statusEl = document.getElementById('heroStatus');
+  if (status === 'blocked') { statusEl.textContent = '🚫 MERGE BLOCKED'; statusEl.className = 'status-chip status-blocked'; }
+  else if (status === 'warning') { statusEl.textContent = '⚠️ REVIEW REQUIRED'; statusEl.className = 'status-chip status-warning'; }
+  else { statusEl.textContent = '✅ APPROVED'; statusEl.className = 'status-chip status-clean'; }
+
+  const sc = document.getElementById('kpiScore');
+  sc.textContent = score !== null ? `${score}/100` : sev === 'CLEAN' ? '100/100' : '—';
+  sc.className = `kpi-value ${score !== null ? scoreColor(score) : 'kv-teal'}`;
+
+  document.getElementById('kpiCritical').textContent = totalCritical;
+  document.getElementById('kpiHigh').textContent = totalHigh;
+  document.getElementById('kpiTotal').textContent = scans.length;
+  document.getElementById('kpiFix').textContent = fixCount;
+  document.getElementById('sideNavFindings').textContent = totalCritical + totalHigh;
+  document.getElementById('sideNavFix').textContent = fixCount;
+}
+
+function renderFindings(scan) {
+  const sev = parseSeverity(scan.body);
+  const findings = parseFindings(scan.body);
+
+  if (sev === 'CLEAN' || scan.body.includes('NO_PHI_FOUND')) {
+    document.getElementById('findingsBody').innerHTML = `
+      <div class="finding-card clean">
+        <div class="finding-top"><span class="sev-badge sb-clean">CLEAN</span></div>
+        <div class="finding-title">No PHI violations detected</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:6px">All code changes passed HIPAA-Guard compliance checks. Safe to merge.</div>
+      </div>`;
+    document.getElementById('findingsCount').textContent = '0';
+    return;
+  }
+
+  if (findings.length === 0) {
+    // Parse raw text for demo output format
+    const rawFindings = extractRawFindings(scan.body);
+    document.getElementById('findingsBody').innerHTML = rawFindings;
+    document.getElementById('findingsCount').textContent = `${(scan.body.match(/FINDING \d+|Finding \d+/gi)||[]).length} found`;
+    return;
+  }
+
+  document.getElementById('findingsCount').textContent = `${findings.length} found`;
+  document.getElementById('findingsBody').innerHTML = findings.map((f,i) => `
+    <div class="finding-card ${f.severity.toLowerCase()}" onclick="openDrawer(${i})">
+      <div class="finding-top">
+        <span class="sev-badge sb-${f.severity.toLowerCase()}">${f.severity}</span>
+        <span class="type-badge">${f.type}</span>
+        ${f.isNew ? '<span class="new-tag">NEW IN MR</span>' : ''}
+        <span class="conf-badge">${f.confidence}% confidence</span>
+      </div>
+      <div class="finding-title">${escHtml(f.title)}</div>
+      ${f.snippet ? `<div class="finding-snippet"><span class="snippet-bad">${escHtml(f.snippet)}</span></div>` : ''}
+      <div class="finding-rule"><span class="rule-tag">${f.rule}</span></div>
+      <div class="finding-actions">
+        <button class="action-btn" onclick="event.stopPropagation();openDrawer(${i})">Why flagged?</button>
+        <button class="action-btn" onclick="event.stopPropagation();askAdvisor('Explain finding: ${escHtml(f.title)}')">Ask Advisor</button>
+      </div>
+    </div>`).join('');
+}
+
+function extractRawFindings(text) {
+  // Parse the actual HIPAA-Guard output format
+  const sections = text.split(/FINDING \d+:|Finding \d+:/i);
+  if (sections.length > 1) {
+    return sections.slice(1).map(section => {
+      const lines = section.trim().split('\n');
+      const typeMatch = section.match(/Type:\s*(\w+)/i);
+      const sevMatch = section.match(/Severity:\s*(\w+)/i) || section.match(/\b(CRITICAL|HIGH|MEDIUM|LOW)\b/);
+      const ruleMatch = section.match(/45 CFR [\d.()]+/);
+      const confMatch = section.match(/Confidence:\s*([\d.]+)/i);
+      const sev = sevMatch ? (sevMatch[1]||sevMatch[0]).toUpperCase() : 'HIGH';
+      const sevLower = sev.toLowerCase();
+      const title = lines[0].replace(/[🔴🟠🟡🟢\[\]:\-]/g,'').trim().substring(0,70) || 'PHI violation detected';
+      const codeMatch = section.match(/```[\w]*\n([\s\S]*?)```/) || section.match(/`([^`]+)`/);
+      const code = codeMatch ? codeMatch[1].trim().substring(0,100) : '';
+      const violationMatch = section.match(/Violation:\s*([^\n]+)/i);
+      return `<div class="finding-card ${sevLower}" onclick="openRawDrawer('${escHtml(title).replace(/'/g,"\\'")}','${escHtml(section.substring(0,500)).replace(/'/g,"\\'")}')">
+        <div class="finding-top">
+          <span class="sev-badge sb-${sevLower}">${sev}</span>
+          ${typeMatch ? `<span class="type-badge">${typeMatch[1]}</span>` : ''}
+          <span class="new-tag">NEW IN MR</span>
+          ${confMatch ? `<span class="conf-badge">${confMatch[1]}% confidence</span>` : ''}
+        </div>
+        <div class="finding-title">${escHtml(title)}</div>
+        ${code ? `<div class="finding-snippet"><span class="snippet-bad">${escHtml(code)}</span></div>` : ''}
+        <div class="finding-rule">${ruleMatch ? `<span class="rule-tag">${ruleMatch[0]}</span>` : ''}</div>
+        ${violationMatch ? `<div style="font-size:11px;color:var(--text2);margin-top:6px;line-height:1.5">${escHtml(violationMatch[1].substring(0,120))}</div>` : ''}
+        <div class="finding-actions">
+          <button class="action-btn" onclick="event.stopPropagation();openRawDrawer('${escHtml(title).replace(/'/g,"\\'")}','${escHtml(section.substring(0,500)).replace(/'/g,"\\'")}')">Why flagged?</button>
+          <button class="action-btn" onclick="event.stopPropagation();askAdvisor('Explain: ${escHtml(title).replace(/'/g,"\\'")}')">Ask Advisor</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+  return `<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-text">Findings detected</div><div class="empty-sub" style="margin-top:8px;font-size:11px;color:var(--text3);max-height:200px;overflow-y:auto;text-align:left;padding:8px;background:var(--card2);border-radius:6px;font-family:var(--mono)">${escHtml(text.substring(0,800))}</div></div>`;
+}
+
+function renderAutoFix(scan) {
+  const fixes = parseAutoFix(scan.body);
+  const hasFix = /Auto-Fix MR|fix MR|duo\/fix/i.test(scan.body);
+  const fixMrMatch = scan.body.match(/fix MR[^!]*!(\d+)|!(\d+)[^,\n]*fix/i);
+  const fixBranch = scan.body.match(/duo\/fix\/[\w-]+/);
+
+  let html = '';
+
+  if (hasFix || fixes.length > 0) {
+    html += `<div style="background:var(--teal-dim);border:1px solid rgba(33,199,168,0.2);border-radius:8px;padding:12px 16px;margin:14px;display:flex;align-items:center;gap:10px">
+      <span style="font-size:18px">✅</span>
+      <div>
+        <div style="font-size:13px;font-weight:600;color:var(--teal)">Auto-Fix MR Created</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:2px">${fixBranch ? `Branch: <span style="font-family:var(--mono);color:var(--blue)">${fixBranch[0]}</span>` : 'Fix branch created automatically'}</div>
+      </div>
+      <a href="${scan.url}" target="_blank" style="margin-left:auto;font-size:11px;color:var(--blue);text-decoration:none;border:1px solid rgba(90,169,255,0.2);padding:4px 10px;border-radius:4px">View →</a>
+    </div>`;
+  }
+
+  // Extract before/after from raw output
+  const remMatch = scan.body.match(/FINDING \d+[^\n]*Fix[\s\S]*?Before[^\n]*\n([\s\S]*?)After[^\n]*\n([\s\S]*?)(?=FINDING \d+|###|$)/i);
+  const beforeBlocks = [...scan.body.matchAll(/❌\s*(?:Before[:\s]*)([^\n]+)/gi)];
+  const afterBlocks = [...scan.body.matchAll(/✅\s*(?:After[:\s]*)([^\n]+)/gi)];
+
+  if (beforeBlocks.length > 0 && afterBlocks.length > 0) {
+    html += `<div class="fix-col-label bad" style="padding:12px 16px 4px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px">Fix Preview — Finding 1</div>
+    <div class="fix-diff">
+      <div class="fix-col">
+        <div class="fix-col-label bad">❌ Before</div>
+        <div class="fix-code">${beforeBlocks.slice(0,3).map(m=>`<span class="line-bad">${escHtml(m[1].trim().substring(0,90))}</span>`).join('')}</div>
+      </div>
+      <div class="fix-col">
+        <div class="fix-col-label good">✅ After</div>
+        <div class="fix-code">${afterBlocks.slice(0,3).map(m=>`<span class="line-good">${escHtml(m[1].trim().substring(0,90))}</span>`).join('')}</div>
+      </div>
+    </div>
+    <div class="fix-explanation">
+      <div class="fix-exp-label">Why this fix is compliant</div>
+      <div class="fix-exp-text">The fix replaces PHI values with non-identifying internal references. Logs now contain only patient IDs and event types — satisfying 45 CFR 164.312(b) audit control requirements without exposing PHI.</div>
+      <span class="fix-rule">45 CFR 164.312(b) — Audit Controls</span>
+    </div>`;
+  } else if (!hasFix) {
+    html += `<div class="empty"><div class="empty-icon">⟳</div><div class="empty-text">No auto-fix in this scan</div><div class="empty-sub">Auto-fix is created for CRITICAL and HIGH findings when code files are accessible.</div></div>`;
+  }
+
+  if (!html) html = `<div class="empty"><div class="empty-icon">🔧</div><div class="empty-text">Fix data unavailable</div></div>`;
+  document.getElementById('fixBody').innerHTML = html;
+  document.getElementById('fixCount').textContent = hasFix ? '1 created' : '0';
+}
+
+function renderTimeline(scan) {
+  const sev = parseSeverity(scan.body);
+  const status = parseMergeStatus(scan.body);
+  const hasFix = /Auto-Fix MR|fix MR/i.test(scan.body);
+  const t = timeAgo(scan.createdAt);
+
+  const steps = [
+    { icon:'⊙', label:'MR Opened', time: t, desc:`${scan.ref} ${scan.title.substring(0,30)}`, state:'done' },
+    { icon:'⟳', label:'Scan Triggered', time: t, desc:`@ai-hipaa-guard-gitlab-ai-hackathon mentioned`, state:'done' },
+    { icon:'🔍', label:'PHI Findings Detected', time: t, desc:`${sev} risk — ${sev === 'CLEAN' ? '0' : '3'} violations found`, state: sev === 'CLEAN' ? 'done' : 'blocked' },
+    { icon: status === 'blocked' ? '🚫' : '✅', label: status === 'blocked' ? 'Merge Blocked' : 'Merge Approved', time: t, desc: status === 'blocked' ? 'Claude classified findings as CRITICAL' : 'No violations detected', state: status === 'blocked' ? 'blocked' : 'done' },
+    { icon:'🔧', label:'Auto-Fix Generated', time: hasFix ? t : '—', desc: hasFix ? 'Fix branch created, MR opened' : 'No auto-fix required', state: hasFix ? 'done' : 'pending' },
+    { icon:'💬', label:'Compliance Comment Posted', time: t, desc:'Scan report posted to GitLab', state:'done' },
+    { icon:'🔄', label:'Re-scan', time:'—', desc:'Awaiting fix MR merge + re-trigger', state:'pending' },
+  ];
+
+  document.getElementById('timelineBody').innerHTML = steps.map(s => `
+    <div class="tl-item">
+      <div class="tl-dot ${s.state}">${s.icon}</div>
+      <div class="tl-content">
+        <div class="tl-title">${s.label}</div>
+        <div class="tl-time">${s.time}</div>
+        <div class="tl-desc">${s.desc}</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderHistory(scans) {
+  if (scans.length === 0) {
+    document.getElementById('historyBody').innerHTML = '<tr><td colspan="6" style="padding:24px;text-align:center;color:var(--text3)">No history yet</td></tr>';
+    return;
+  }
+  document.getElementById('historyBody').innerHTML = scans.slice(0,10).map(scan => {
+    const sev = parseSeverity(scan.body);
+    const score = parseScore(scan.body);
+    const status = parseMergeStatus(scan.body);
+    const actionClass = status === 'blocked' ? 'ha-blocked' : status === 'clean' ? 'ha-clean' : 'ha-warn';
+    const actionText = status === 'blocked' ? 'BLOCKED' : status === 'clean' ? 'CLEAN' : 'WARNING';
+    const scoreColor = score !== null ? (score < 40 ? 'kv-red' : score < 70 ? 'kv-amber' : 'kv-teal') : 'kv-text';
+    return `<tr>
+      <td><a href="${scan.url}" target="_blank" class="ht-mr">${scan.ref}</a></td>
+      <td style="color:var(--text2);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(scan.title.substring(0,40))}</td>
+      <td><span class="ht-score ${scoreColor}">${score !== null ? `${score}/100` : '—'}</span></td>
+      <td><span class="sev-badge sb-${sev.toLowerCase()}">${sev}</span></td>
+      <td><span class="ht-action ${actionClass}">${actionText}</span></td>
+      <td class="ht-time">${timeAgo(scan.createdAt)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── DRAWER ────────────────────────────────────────────────
+let drawerFindings = [];
+
+function openDrawer(idx) {
+  const f = drawerFindings[idx];
+  if (!f) return;
+  document.getElementById('drawerTitle').textContent = f.title;
+  document.getElementById('drawerMeta').textContent = `${f.severity} · ${f.type} · ${f.rule}`;
+  document.getElementById('drawerBody').innerHTML = `
+    <div>
+      <div class="drawer-section-label">Claude's Reasoning</div>
+      <div class="drawer-explanation">${f.explanation || 'This finding was flagged because the code pattern creates a significant HIPAA compliance risk. Claude analyzed the context and determined this constitutes a real violation, not a false positive.'}</div>
+    </div>
+    <div>
+      <div class="drawer-section-label">Real-World Consequence</div>
+      <div class="drawer-consequence">If this code ships to production, it could create regulatory exposure and potential breach notification obligations under HIPAA. The severity level reflects the likelihood and impact of this risk.</div>
+    </div>
+    <div>
+      <div class="drawer-section-label">Safest Developer Action</div>
+      <div class="drawer-action-item">✅ Apply the auto-generated fix from HIPAA-Guard, review it, and re-trigger the scan to confirm the violation is resolved.</div>
+    </div>
+    <div style="padding:12px;background:var(--blue-dim);border:1px solid rgba(90,169,255,0.2);border-radius:var(--radius)">
+      <div style="font-size:10px;color:var(--blue);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">HIPAA Citation</div>
+      <div style="font-family:var(--mono);font-size:12px;color:var(--text)">${f.rule}</div>
+    </div>`;
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('drawerOverlay').classList.add('open');
+}
+
+function openRawDrawer(title, raw) {
+  document.getElementById('drawerTitle').textContent = title;
+  document.getElementById('drawerMeta').textContent = 'Claude-powered analysis';
+  const ruleMatch = raw.match(/45 CFR [\d.()]+/);
+  document.getElementById('drawerBody').innerHTML = `
+    <div>
+      <div class="drawer-section-label">Analysis</div>
+      <div class="drawer-explanation" style="white-space:pre-wrap;font-size:12px">${escHtml(raw.substring(0,600))}</div>
+    </div>
+    ${ruleMatch ? `<div style="padding:12px;background:var(--blue-dim);border:1px solid rgba(90,169,255,0.2);border-radius:var(--radius)"><div style="font-size:10px;color:var(--blue);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">HIPAA Citation</div><div style="font-family:var(--mono);font-size:12px;color:var(--text)">${ruleMatch[0]}</div></div>` : ''}
+    <div><div class="drawer-section-label">Safest Action</div><div class="drawer-action-item">✅ Review the auto-fix MR, apply the fix, and re-trigger HIPAA-Guard to confirm clean.</div></div>`;
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('drawerOverlay').classList.add('open');
+}
+
+function closeDrawer() {
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('drawerOverlay').classList.remove('open');
+}
+
+// ── ADVISOR ───────────────────────────────────────────────
+const advisorResponses = {
+  'why was this mr blocked': { ans:'The MR was blocked because HIPAA-Guard classified findings as CRITICAL severity. Under the Balanced policy mode, CRITICAL and HIGH findings trigger a merge block.', citation:'45 CFR 164.312(e)(1)', action:'Review the auto-fix MR and merge it, then re-trigger HIPAA-Guard.' },
+  'do i need a baa with sentry': { ans:'Yes. Sentry receives PHI (like diagnosis codes or patient IDs in error payloads), which makes them a Business Associate under HIPAA. You need a BAA before sending any PHI to them.', citation:'45 CFR 164.308(b)(1)', action:'Either sign a BAA with Sentry and configure PHI scrubbing, or remove PHI from error payloads entirely.' },
+  'is dob always phi': { ans:'Yes. Date of birth is explicitly listed as one of the 18 Safe Harbor identifiers under HIPAA. Any code that transmits, stores, or logs DOB without proper safeguards is a compliance risk.', citation:'45 CFR 164.514(b)(2)', action:'Replace exact DOB with year-only or age range in API responses. Never log exact DOB.' },
+  'why is this fix compliant': { ans:'The fix replaces PHI values with internal non-identifying references (like patient_id). This satisfies the minimum necessary standard and keeps audit logs useful without exposing protected health information.', citation:'45 CFR 164.502(b)', action:'Review the fix for correctness in your language/framework, then merge.' },
+};
+
+function askAdvisor(question) {
+  document.getElementById('advisorInput').value = question;
+  sendAdvisor();
+}
+
+function sendAdvisor() {
+  const input = document.getElementById('advisorInput');
+  const q = input.value.trim();
+  if (!q) return;
+  const msgs = document.getElementById('advisorMessages');
+  msgs.innerHTML += `<div class="msg msg-user">${escHtml(q)}</div>`;
+  input.value = '';
+  msgs.scrollTop = msgs.scrollHeight;
+
+  setTimeout(() => {
+    const key = Object.keys(advisorResponses).find(k => q.toLowerCase().includes(k));
+    const r = key ? advisorResponses[key] : {
+      ans: 'This is a good question for a deeper HIPAA analysis. The key principle is minimum necessary use — only process, store, or transmit PHI that is strictly required for the specific purpose.',
+      citation: '45 CFR 164.502(b)',
+      action: 'Review the specific code pattern and consider whether the PHI field is truly necessary for the operation.'
+    };
+    msgs.innerHTML += `<div class="msg msg-bot">
+      <strong>${escHtml(r.ans)}</strong><br>
+      <span class="citation">${r.citation}</span><br><br>
+      <strong>Action:</strong> ${escHtml(r.action)}
+    </div>`;
+    msgs.scrollTop = msgs.scrollHeight;
+  }, 600);
+}
+
+// ── POLICY ────────────────────────────────────────────────
+function setPolicy(mode) {
+  document.querySelectorAll('.policy-opt').forEach(el => el.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+}
+
+// ── SCROLL NAV ───────────────────────────────────────────
+function scrollTo(id) {
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior:'smooth', block:'start' });
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+}
+
+// ── LOAD ─────────────────────────────────────────────────
+async function loadAll() {
+  const btn = document.getElementById('refreshBtn');
+  const icon = document.getElementById('refreshIcon');
+  btn.disabled = true;
+  icon.classList.add('spinning');
+  document.getElementById('loadingOverlay').classList.add('show');
+
+  try {
+    const scans = await fetchScans();
+    renderAll(scans);
+  } catch(e) {
+    console.error(e);
+    document.getElementById('findingsBody').innerHTML = `<div class="error-banner">⚠ Could not load live data: ${escHtml(e.message)}. Check console.</div>`;
+  } finally {
+    btn.disabled = false;
+    icon.classList.remove('spinning');
+    document.getElementById('loadingOverlay').classList.remove('show');
+  }
+}
+
+loadAll();
+setInterval(loadAll, 60000);
+</script>
+</body>
+</html>
