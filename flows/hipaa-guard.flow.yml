@@ -102,7 +102,7 @@ definition:
           ── TYPE 2: COMBINATION RISK ──
           Fields that are NOT PHI alone but TOGETHER identify a patient.
           Under 45 CFR 164.514(b)(1) Expert Determination, combinations
-          that create high re-identification risk should be treated as PHI risk.
+          that create high re-identification risk ARE treated as PHI.
           Examples:
           - zip_code + date_of_birth + gender in same API response
           - age_range + diagnosis_category + geographic_region
