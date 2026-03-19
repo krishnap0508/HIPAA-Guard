@@ -14,10 +14,10 @@
         }
       },
       "latest_sync": {
-        "git_tag": "v1.0.1",
-        "catalog_version": "1.1.0",
-        "synced_at": "2026-03-18T06:29:11.122Z",
-        "definition_hash": "abcf4d014db0a03f"
+        "git_tag": "v1.0.3",
+        "catalog_version": "1.2.0",
+        "synced_at": "2026-03-19T01:45:41.813Z",
+        "definition_hash": "f03b4f8c1d778c17"
       }
     }
   },
@@ -35,10 +35,10 @@
         }
       },
       "latest_sync": {
-        "git_tag": "v1.0.2",
-        "catalog_version": "1.2.0",
-        "synced_at": "2026-03-18T08:05:04.144Z",
-        "definition_hash": "22619c4b1dc1d409"
+        "git_tag": "v1.0.3",
+        "catalog_version": "1.3.0",
+        "synced_at": "2026-03-19T01:45:42.546Z",
+        "definition_hash": "5d7a7fcf62ce9d3a"
       }
     }
   }
