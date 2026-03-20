@@ -107,6 +107,12 @@ definition:
           - If both numeric project_id and namespaced path appear, use numeric project_id for GitLab tool actions.
           - Do not claim exact file paths unless they came from the MR diff.
 
+          CONTEXT OVERRIDE RULE:
+          - If the user explicitly provides a numeric GitLab project_id, use that exact project_id for all MR read actions.
+          - Do not prefer ambient/default project context over an explicit project_id in the user request.
+          - If mr_iid and explicit project_id are both present, use them together.
+          - If get_merge_request or list_merge_request_diffs fails on the current project context, but the user explicitly provided a numeric project_id, retry once using the explicit numeric project_id.
+
           Your job is to scan GitLab merge request changes and detect 4 HIPAA-relevant risks:
           1. Direct PHI
           2. Combination Risk
@@ -248,6 +254,9 @@ definition:
             - hipaa_rule
             - risk_exposure
             - short_consequence
+            - developer_impact
+            - business_impact
+            - breach_risk
             - block_merge
           overall:
             overall_severity:
@@ -496,14 +505,18 @@ definition:
           **Merge Status:** [🚫 BLOCKED / ⚠️ REVIEW REQUIRED / 🟡 WARNING / ✅ APPROVED / ✅ CLEAN]
           **Auto-Fix Status:** [created / failed / no-fix-needed / blocked]
 
+          ### Why This Matters
+          [2 short sentences: developer impact + compliance impact]
+
           ### Required Action
           1. ...
           2. ...
           3. ...
 
           ### Top Findings
-          - [severity] [issue] — [file/line] — [citation]
-            [1-2 sentence analysis]
+          - [severity] [issue] — [file/line]
+            Rule: [citation]
+            Impact: [short developer/business/breach impact]
             Fix: [one-line fix]
 
           ### Verification
@@ -511,6 +524,9 @@ definition:
 
           ### Final Recommendation
           [one line]
+
+          ### Next Step
+          [review MR !X / merge fix MR / rerun scan]
 
           If write context is missing, final output must clearly include:
           "Compliance analysis completed successfully, but GitLab write actions were skipped because required MR/project context was missing."
