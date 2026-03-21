@@ -19,7 +19,6 @@ def process_patient(patient):
     return {"zip": patient.zip_code, "dob": patient.dob, "gender": patient.gender}
 """
 
-
 HTML_TEMPLATE = """
 <!doctype html>
 <html lang="en" data-theme="dark">
@@ -102,18 +101,13 @@ HTML_TEMPLATE = """
       gap: 14px;
     }
 
-    .logo {
-      width: 54px;
-      height: 54px;
+    .brand-logo {
+      width: 76px;
+      height: 76px;
+      object-fit: contain;
       border-radius: 16px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      display: flex;
-      align-items: center;
-      justify-content: center;
       box-shadow: var(--shadow);
-      font-size: 26px;
-      font-weight: 800;
-      color: white;
+      background: transparent;
     }
 
     .brand h1 {
@@ -415,7 +409,7 @@ HTML_TEMPLATE = """
   <div class="container">
     <div class="topbar">
       <div class="brand">
-        <div class="logo">HG</div>
+        <img src="{{ url_for('static', filename='hipaa-guard_logoi.png') }}" alt="HIPAA-Guard Logo" class="brand-logo">
         <div>
           <h1>HIPAA-Guard</h1>
           <p>AI compliance reviewer for healthcare code in GitLab</p>
