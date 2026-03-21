@@ -92,6 +92,8 @@ HTML_TEMPLATE = """
       justify-content: space-between;
       align-items: center;
       margin-bottom: 22px;
+      gap: 16px;
+      flex-wrap: wrap;
     }
 
     .brand {
@@ -141,6 +143,7 @@ HTML_TEMPLATE = """
       cursor: pointer;
       box-shadow: var(--shadow);
       font-weight: 600;
+      min-width: 108px;
     }
 
     .hero {
@@ -419,7 +422,7 @@ HTML_TEMPLATE = """
         </div>
       </div>
       <div class="toggle-wrap">
-        <button class="toggle-btn" onclick="toggleTheme()">🌙 / ☀️ Toggle Theme</button>
+        <button class="toggle-btn" id="themeToggle" onclick="toggleTheme()">🌙 Dark</button>
       </div>
     </div>
 
@@ -474,22 +477,22 @@ HTML_TEMPLATE = """
       </div>
 
       <div class="card">
-        <h3>What HIPAA-Guard Does</h3>
+        <h3>Workflow</h3>
         <div class="info-grid">
           <div class="mini-card">
-            <h4>1. Scan</h4>
+            <h4>Detect</h4>
             <p>Looks for direct PHI, third-party data transfer, and re-identification patterns.</p>
           </div>
           <div class="mini-card">
-            <h4>2. Explain</h4>
+            <h4>Explain</h4>
             <p>Turns compliance findings into plain-English reasoning developers can act on quickly.</p>
           </div>
           <div class="mini-card">
-            <h4>3. Remediate</h4>
+            <h4>Remediate</h4>
             <p>Suggests safer alternatives like event-only telemetry, redaction, suppression, and generalization.</p>
           </div>
           <div class="mini-card">
-            <h4>4. Enforce</h4>
+            <h4>Verify &amp; Gate</h4>
             <p>Supports merge blocking and verification workflows so unsafe changes do not quietly slip through.</p>
           </div>
         </div>
@@ -508,7 +511,7 @@ HTML_TEMPLATE = """
             <p class="muted" style="margin:0;">Structured like a lightweight compliance report for developer review.</p>
           </div>
           <div>
-            <span class="badge {{ overall_class }}">{{ overall_label }}</span>
+            <span class="{{ overall_class }}">{{ overall_label }}</span>
           </div>
         </div>
 
@@ -559,11 +562,19 @@ HTML_TEMPLATE = """
   </div>
 
   <script>
+    function updateThemeButton(theme) {
+      const btn = document.getElementById("themeToggle");
+      if (!btn) return;
+      btn.textContent = theme === "dark" ? "☀️ Light" : "🌙 Dark";
+    }
+
     function toggleTheme() {
       const html = document.documentElement;
       const current = html.getAttribute("data-theme");
-      html.setAttribute("data-theme", current === "dark" ? "light" : "dark");
-      localStorage.setItem("hipaa-guard-theme", html.getAttribute("data-theme"));
+      const next = current === "dark" ? "light" : "dark";
+      html.setAttribute("data-theme", next);
+      localStorage.setItem("hipaa-guard-theme", next);
+      updateThemeButton(next);
     }
 
     function loadSample() {
@@ -583,10 +594,9 @@ def process_patient(patient):
     }
 
     (function () {
-      const saved = localStorage.getItem("hipaa-guard-theme");
-      if (saved) {
-        document.documentElement.setAttribute("data-theme", saved);
-      }
+      const saved = localStorage.getItem("hipaa-guard-theme") || "dark";
+      document.documentElement.setAttribute("data-theme", saved);
+      updateThemeButton(saved);
     })();
   </script>
 </body>
@@ -647,9 +657,9 @@ def index():
     findings: List[Dict[str, str]] = []
 
     if request.method == "POST":
-      code = request.form.get("code", "")
-      scanned = True
-      findings = run_demo_scan(code)
+        code = request.form.get("code", "")
+        scanned = True
+        findings = run_demo_scan(code)
 
     critical_count = sum(1 for item in findings if item["risk"] == "CRITICAL")
     high_count = sum(1 for item in findings if item["risk"] == "HIGH")
