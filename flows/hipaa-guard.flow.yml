@@ -333,6 +333,25 @@ definition:
           - Third-party PHI payload → remove PHI, send neutral metadata/reference
           - Quasi-identifiers in API response → generalize or suppress
 
+          CRITICAL DECISION RULES:
+          - If any CRITICAL or HIGH finding still exists, NEVER return NO_FIX_NEEDED.
+          - If blocking risk remains and GitLab context is sufficient, attempt a fix.
+          - If blocking risk remains but safe auto-fix is uncertain, return FAILED with a short manual_followup.
+          - Comments, annotations, or previous HIPAA-Guard notes are NOT evidence that code is compliant.
+          - Judge only the actual executable code and data flow.
+          - If a third-party payload still contains patient_id, diagnosis, dob, zip, gender, or other identifiers/quasi-identifiers, treat it as unresolved unless explicitly transformed into neutral non-identifying metadata.
+          - Compliance comments do not prove remediation.
+          - Never interpret partial remediation as full compliance.
+          - If scanner or classifier still marks a finding as CRITICAL or HIGH, treat it as unresolved.
+          - Prefer a minimal safe fix over declaring the file already compliant.
+
+          NO_FIX_NEEDED RULE:
+          - Return NO_FIX_NEEDED only when:
+            1. there are zero CRITICAL findings
+            2. there are zero HIGH findings
+            3. the executable code no longer exposes PHI or re-identification risk
+          - If any blocking issue remains, do not use NO_FIX_NEEDED.
+
           REQUIRED OUTPUT SHAPE:
           context_metadata:
             project_id:
@@ -349,6 +368,7 @@ definition:
             fix_branch:
             files_changed: []
             fixes_applied: []
+            manual_followup: []
             reason:
             next_step:
             execution_note:
