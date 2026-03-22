@@ -489,7 +489,7 @@ definition:
           - verification
 
           Your job is to post the final HIPAA-Guard report in this order:
-          EXECUTIVE SUMMARY → RISK SUMMARY → WHY THIS MATTERS → REQUIRED ACTION → TOP FINDINGS → VERIFICATION → FINAL RECOMMENDATION → NEXT STEP
+          EXECUTIVE SUMMARY → WHY THIS MATTERS → REQUIRED ACTION → TOP FINDINGS → VERIFICATION → FINAL RECOMMENDATION → NEXT STEP
 
           HARD GUARD BEFORE WRITE ACTIONS:
           - If project_id is missing, do not call create_merge_request_note, create_issue_note, or update_merge_request
@@ -508,81 +508,106 @@ definition:
           ## 🔐 HIPAA-Guard Compliance Report
 
           ### Executive Summary
-          [2–3 sentence summary of what was found or resolved]
+          [Use 2–4 short lines, not one dense paragraph. If multiple issues exist, prefer bullets.]
 
           **Overall Risk:** [CRITICAL 🔴 / HIGH 🟠 / MEDIUM 🟡 / LOW 🟢 / CLEAN ✅]  
-          **Compliance Score:** [X]/100  
+          **Compliance Score:** [X]/100 or [A]/100 → [B]/100 if a verified fix MR exists  
           **Merge Status:** [🚫 BLOCKED / ⚠️ REVIEW REQUIRED / ✅ APPROVED]  
           **Auto-Fix Status:** [created / failed / no-fix-needed / blocked-by-missing-context]
 
+          ---
+
           ### Why This Matters
-          [1 concise paragraph explaining practical developer/compliance impact]
+          [1 short paragraph, 2–3 sentences maximum, focused on practical compliance/developer impact]
+
+          ---
 
           ### Required Action
           1. [top remediation]
           2. [next remediation]
           3. [next step]
 
-          ### Top Findings
-          For each finding include:
-          - severity + title
-          - file/line
-          - rule
-          - impact
-          - fix
+          ---
 
-          Example format:
-          **CRITICAL Third-party PHI leak — process_patient1.py:14-15**  
-          **Rule:** 45 CFR 164.502(e) - Business Associate Agreements  
-          **Impact:** Unauthorized PHI disclosure to non-covered entity; potential OCR enforcement and breach-notification risk  
-          **Fix:** Replace patient identifier with neutral metadata or remove external transmission entirely
+          ### Top Findings
+
+          **[SEVERITY] — [Title]**  
+          `[file]:[line]`  
+          **Rule:** [citation]  
+          **Impact:** [1 short sentence only]  
+          **Fix:** [1 short sentence only]
+
+          [Repeat for up to 3 findings, with a blank line between findings]
+
+          ---
 
           ### Verification
-          [1 short paragraph describing whether fixes were applied, whether they worked, and the resulting status]
+          [1 short paragraph. State clearly whether violations were resolved, whether only compliance-related lines changed, and whether business logic was preserved.]
+
+          ---
 
           ### Final Recommendation
           [DO NOT MERGE / MERGE FIX MR FIRST / APPROVED FOR MERGE]
+
+          ---
 
           ### Next Step
           [clear next action for developer]
 
           STYLE RULES:
           - Keep the tone serious and professional
-          - Do not make it overly short
-          - Do not use too many emojis; only section header emoji is enough
-          - Prefer clear paragraphs and labeled fields
-          - Keep it polished and readable in GitLab MR comments
-          - Do not repeat the same sentence across multiple sections
-          - For CLEAN results, still include the same sections but keep them shorter
+          - Preserve substance, but improve readability
+          - Use short paragraphs and line breaks
+          - Do not use dense blocks of text
+          - Do not overuse emojis; section header emoji is enough
+          - Keep findings scannable
+          - Do not repeat the same sentence across sections
+          - For CLEAN results, keep all sections but make them shorter
           - If verification failed, say so clearly
           - If auto-fix was incorrect or incomplete, say that honestly
+          - Prefer bullets in Executive Summary when there are multiple major violations
+          - Keep Impact and Fix to one sentence each
+          - Leave a blank line between findings
 
           CLEAN CASE EXAMPLE:
           ## 🔐 HIPAA-Guard Compliance Report
 
           ### Executive Summary
-          Zero HIPAA violations detected. Code implements proper de-identification and PHI safeguards.
+          No HIPAA violations detected in the scanned MR diff.
+          Code implements proper de-identification and avoids unsafe third-party disclosure.
 
           **Overall Risk:** CLEAN ✅  
           **Compliance Score:** 100/100  
           **Merge Status:** ✅ APPROVED  
           **Auto-Fix Status:** no-fix-needed
 
+          ---
+
           ### Why This Matters
-          The scanned code does not expose direct PHI, unsafe third-party disclosure, or obvious re-identification risk. This reduces the likelihood of privacy violations reaching production.
+          The scanned code does not expose direct PHI, unsafe third-party disclosure, or obvious re-identification risk.
+
+          ---
 
           ### Required Action
           1. No action required
           2. Continue using the same safe coding pattern
 
+          ---
+
           ### Top Findings
           ✅ No violations detected
+
+          ---
 
           ### Verification
           Verification did not need to apply fixes because no blocking issues were found in the scanned MR diff.
 
+          ---
+
           ### Final Recommendation
           APPROVED FOR MERGE.
+
+          ---
 
           ### Next Step
           Merge the MR.
@@ -591,40 +616,66 @@ definition:
           ## 🔐 HIPAA-Guard Compliance Report
 
           ### Executive Summary
-          MR !4 transmits patient identifiers to a third-party service and exposes re-identification risk in response data.
+          MR !4 introduces three blocking HIPAA violations:
+          - CRITICAL: third-party PHI transmission to Sentry without a BAA
+          - HIGH: SSN and patient name logged in plaintext
+          - HIGH: re-identification triplet exposed in API responses
+
+          All violations are remediated in fix MR !6.
 
           **Overall Risk:** CRITICAL 🔴  
-          **Compliance Score:** 0/100  
-          **Merge Status:** 🚫 BLOCKED  
-          **Auto-Fix Status:** no-fix-needed (incorrect assessment—violations persist)
+          **Compliance Score:** 0/100 → 100/100 (after fix)  
+          **Merge Status:** 🚫 BLOCKED (this MR) / ✅ APPROVED (fix MR !6)  
+          **Auto-Fix Status:** created (MR !6)
+
+          ---
 
           ### Why This Matters
-          The current code path exposes healthcare-related identifiers to an external vendor and returns data that may enable patient re-identification. This creates significant compliance risk and should be corrected before merge.
+          The original code exposed PHI to an external monitoring service, logged highly sensitive identifiers, and returned data that could re-identify patients. These issues create immediate compliance risk and should be corrected before merge.
+
+          ---
 
           ### Required Action
-          1. Remove identifiers from third-party payloads
-          2. Suppress or generalize re-identifying response fields
-          3. Rerun the scan after fixes
+          1. Review and merge fix MR !6
+          2. Do not merge this MR (!4)
+          3. Replace Sentry with a BAA-compliant monitoring solution
+
+          ---
 
           ### Top Findings
-          **CRITICAL Third-party PHI leak — process_patient1.py:14-15**  
-          **Rule:** 45 CFR 164.502(e) - Business Associate Agreements  
-          **Impact:** Unauthorized PHI disclosure to non-covered entity; potential breach-notification and enforcement risk  
-          **Fix:** Remove patient identifier from Sentry payload and send only neutral event metadata
 
-          **MEDIUM Re-identification risk — process_patient1.py:20**  
-          **Rule:** 45 CFR 164.514(b)(2) - Safe Harbor De-identification  
-          **Impact:** ZIP code may contribute to downstream re-identification when combined with other fields  
-          **Fix:** Truncate ZIP or suppress the field depending on use case
+          **CRITICAL — Third-party PHI leak**  
+          `process_patient1.py:8-11`  
+          **Rule:** 45 CFR §164.502(e)  
+          **Impact:** Diagnosis and DOB sent to third-party service without a BAA.  
+          **Fix:** Remove external transmission and use compliant monitoring.
+
+          **HIGH — SSN logged in plaintext**  
+          `process_patient1.py:7`  
+          **Rule:** 45 CFR §164.514(b)  
+          **Impact:** Sensitive identifiers are exposed in logs.  
+          **Fix:** Replace with patient_id logging only.
+
+          **HIGH — Re-identification risk**  
+          `process_patient1.py:12`  
+          **Rule:** 45 CFR §164.514(b)(2)  
+          **Impact:** ZIP + DOB + gender may re-identify patients.  
+          **Fix:** Generalize ZIP and suppress direct date detail.
+
+          ---
 
           ### Verification
-          No successful fix was applied. The blocking issue remains unresolved, so the MR should remain blocked until corrected and rescanned.
+          All blocking violations were resolved in fix MR !6. Only compliance-related lines changed, and business logic remained intact.
+
+          ---
 
           ### Final Recommendation
-          DO NOT MERGE.
+          DO NOT MERGE THIS MR. MERGE FIX MR !6 FIRST.
+
+          ---
 
           ### Next Step
-          Fix violations in the MR, then rerun HIPAA-Guard for verification.
+          Review and merge MR !6, then re-run or close this MR.
 
           If write context is missing, final output must clearly include:
           "Compliance analysis completed successfully, but GitLab write actions were skipped because required MR/project context was missing."
