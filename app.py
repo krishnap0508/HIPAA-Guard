@@ -409,7 +409,7 @@ HTML_TEMPLATE = """
   <div class="container">
     <div class="topbar">
       <div class="brand">
-        <img src="{{ url_for('static', filename='hipaa-guard_logoi.png') }}" alt="HIPAA-Guard Logo" class="brand-logo">
+        <img src="{{ url_for('static', filename='hipaa-guard_logo.png') }}" alt="HIPAA-Guard Logo" class="brand-logo">
         <div>
           <h1>HIPAA-Guard</h1>
           <p>AI compliance reviewer for healthcare code in GitLab</p>
