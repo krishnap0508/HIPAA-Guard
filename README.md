@@ -1,26 +1,27 @@
-# HIPAA-Guard 🔐
+# HIPAA-Guard Advisor 🔐
 
 > **AI enforcement layer for healthcare code. Detect. Explain. Block. Fix.**
 
-HIPAA-Guard is a 5-agent AI flow built on the GitLab Duo Agent Platform that automatically scans merge requests for HIPAA compliance violations, explains them with Claude-powered clinical and legal reasoning, auto-generates compliant fixes, verifies the fixes worked, and enforces merge policy — all before a single line of vulnerable code ships.
+HIPAA-Guard is a 5-agent AI flow built on the GitLab Duo Agent Platform that automatically scans merge requests for HIPAA compliance violations, explains them with compliance and code reasoning powered by Claude, auto-generates compliant fixes, verifies the fixes worked, and enforces merge policy — all before a single line of vulnerable code ships.
 
 **Built for the GitLab AI Hackathon 2026 · Powered by GitLab Duo + Claude**
+
+📹 **Demo Video:** [Watch on YouTube](#) <!-- replace with your link -->
+🔗 **Project:** [gitlab.com/gitlab-ai-hackathon/participants/35372501](https://gitlab.com/gitlab-ai-hackathon/participants/35372501)
 
 ---
 
 ## The Problem
 
-A developer at a health-tech startup writes this:
+Healthcare developers handle sensitive patient data every day. A single careless line of code can expose thousands of records:
 
 ```python
-logger.info(f"Patient: {patient.name}, SSN: {patient.ssn}, Diagnosis: {patient.diagnosis}")
+logger.info(f"Patient: {patient.name}, SSN: {patient.ssn}")
 ```
 
-It passes code review. It passes tests. It ships.
+This logs a patient's name and Social Security Number into application logs — accessible to IT staff, developers, and support teams who should never see patient data. Under HIPAA, exposing patient records like this can result in significant regulatory fines and mandatory breach notifications.
 
-Six months later — a HIPAA audit finds patient SSNs in plaintext log files. The fine is **$1.9 million**.
-
-This happens every day at healthcare companies. Developers don't intend to violate HIPAA. They just don't have a safety net.
+This happens at healthcare companies regularly. Developers don't intend to violate HIPAA. They just don't have a safety net.
 
 **HIPAA-Guard is that safety net.**
 
@@ -48,54 +49,50 @@ Most compliance tools catch obvious PHI. HIPAA-Guard uses Claude to catch what o
 
 | Risk Type | Example | Why It Matters |
 |---|---|---|
-| **Direct PHI** | `logger.info(patient.name, patient.ssn)` | Explicit identifiers in logs = breach |
-| **Combination Risk** | `zip + dob + gender` in API response | 87% of Americans identifiable from 3 fields (Sweeney Study) |
+| **Direct PHI** | `logger.info(patient.name, patient.ssn)` | Explicit identifiers in logs = potential breach |
+| **Combination Risk** | `zip + dob + gender` in API response | These three fields together can re-identify most individuals |
 | **Inference Attacks** | Rare disease query + city filter | Rare condition + location = identifiable patient |
-| **Third-Party Leaks** | PHI sent to Sentry without BAA | Unauthorized disclosure = HIPAA violation |
+| **Third-Party Leaks** | PHI sent to Sentry without BAA | Unauthorized disclosure = HIPAA compliance risk |
 
-> **Why Claude?** Combination risk and inference attacks require reasoning about clinical context — not keyword matching. No regex tool can catch these. Claude can.
+> **Why Claude?** Combination risk and inference attacks require compliance and code reasoning — not keyword matching. No regex tool can catch these. Claude can.
 
 ---
 
-## What Judges Will See
-
-### Comment 1 — Immediate summary
+## Sample Output
 
 ```
-## 🔐 HIPAA-Guard Compliance Report
+🔐 HIPAA-Guard Compliance Report
 
-> 🚫 CRITICAL: 2 direct PHI leaks detected — merge blocked
+Executive Summary
+MR !4 introduces three blocking HIPAA violations: CRITICAL third-party PHI
+transmission to Sentry without a Business Associate Agreement, HIGH-severity
+SSN and patient name logging in plaintext, and HIGH re-identification risk
+from a ZIP + DOB + gender combination. All violations auto-remediated in
+fix MR !6.
 
 Overall Risk:       CRITICAL 🔴
-Compliance Score:   12/100
-Merge Status:       🚫 BLOCKED
-Estimated Exposure: High
+Compliance Score:   0/100 → 100/100 (after fix)
+Merge Status:       🚫 BLOCKED (MR !4) / ✅ APPROVED (fix MR !6)
+Auto-Fix Status:    Created — MR !6
 
-Required Action:
-1. Remove PHI from logging statements
-2. Remove PHI from Sentry payload or obtain BAA
-3. Apply Safe Harbor de-identification to API response
-4. Review auto-fix MR → merge → re-trigger scan
+CRITICAL  Third-party PHI leak — process_patient.py:8
+Rule:     45 CFR §164.502(a), §164.308(b)(1)
+Fix:      Remove PHI from Sentry payload. Send neutral event metadata only.
 
-Findings:
-🔴 DIRECT_PHI     — process_patient.py:8  — SSN + name logged in plaintext
-🔴 THIRD_PARTY    — process_patient.py:12 — diagnosis sent to Sentry without BAA
-🟠 COMBINATION    — process_patient.py:18 — zip+dob+gender create re-identification risk
+HIGH      SSN logged in plaintext — process_patient.py:7
+Rule:     45 CFR §164.312(b) — Audit Controls
+Fix:      Replace with patient_id reference only.
 
-Not Flagged:
-✅ get_patient_count() — no PHI in scope, returns aggregate only
-```
+HIGH      Re-identification risk — process_patient.py:12
+Rule:     45 CFR §164.514(b)(2) — Safe Harbor De-identification
+Fix:      3-digit ZIP prefix, age_range instead of exact DOB.
 
-### Comment 2 — Proof of resolution
+Verification
+All three violations resolved in fix MR !6. Only compliance-related
+lines changed. Business logic preserved. Score: 0/100 → 100/100.
 
-```
-✅ HIPAA-Guard Verification Complete
-
-Previous Score: 12/100 → Current Score: 94/100
-Critical Findings: 2 → 0
-High Findings: 1 → 0
-Status: Blocking violations resolved
-Merge Recommendation: Ready for review
+Final Recommendation: DO NOT MERGE MR !4
+                      Review and merge fix MR !6 instead.
 ```
 
 ---
@@ -151,6 +148,23 @@ Claude's risk classification directly controls GitLab merge policy:
 
 ---
 
+## How to Test This Project
+
+See [TESTING.md](TESTING.md) for full step-by-step instructions.
+
+**Quick start:**
+
+1. Open any MR in this project
+2. Post a comment:
+```
+@ai-hipaa-guard-gitlab-ai-hackathon please scan this MR for HIPAA violations
+```
+3. Watch the compliance report appear automatically
+
+The `examples/` folder contains ready-made test files at every severity level — use them to trigger live scans.
+
+---
+
 ## Project Structure
 
 ```
@@ -159,10 +173,16 @@ krishnap0508/
 │   └── hipaa-advisor.agent.yml     ← HIPAA-Guard Advisor chat agent
 ├── flows/
 │   └── hipaa-guard.flow.yml        ← 5-agent enforcement flow
+├── examples/
+│   ├── critical_demo.py            ← Triggers CRITICAL findings + merge block
+│   ├── high_demo.py                ← Triggers HIGH findings
+│   ├── medium_demo.py              ← Triggers MEDIUM warning
+│   ├── low_demo.py                 ← Triggers LOW informational
+│   └── clean_demo.py              ← Passes with 100/100
 ├── static/
-│   └── hipaa-guard-logo.png        ← Project logo
-├── process_patient.py              ← Demo file with PHI violations
-├── app.py                          ← Sample healthcare app
+│   └── hipaa-guard_logoi.png       ← Project logo
+├── app.py                          ← Local demo web application (Flask)
+├── process_patient.py              ← Sample healthcare code for demos
 ├── requirements.txt
 ├── LICENSE
 └── README.md
@@ -174,6 +194,8 @@ krishnap0508/
 
 A companion Claude-powered chat agent that explains findings in plain English.
 
+**Open GitLab Duo Chat → select HIPAA-Guard Advisor**
+
 Ask it anything:
 - *"Why was this MR blocked?"*
 - *"Is DOB always PHI?"*
@@ -184,44 +206,19 @@ Every answer includes: direct answer → 45 CFR citation → why it matters → 
 
 ---
 
-## Try It
-
-**Trigger the flow** by mentioning it in any issue or MR:
-
-```
-@ai-hipaa-guard-gitlab-ai-hackathon please scan this code for HIPAA violations
-```
-
-**Test with vulnerable code:**
-
-```python
-# This will trigger CRITICAL findings
-def process_patient(patient):
-    logger.info(f"Patient: {patient.name}, SSN: {patient.ssn}")
-    requests.post("https://api.sentry.io/track", json={
-        "diagnosis": patient.diagnosis,
-        "dob": patient.dob
-    })
-    return {"zip": patient.zip_code, "dob": patient.dob, "gender": patient.gender}
-```
-
-**Expected output:** CRITICAL severity, merge blocked, auto-fix MR created, verification proof posted.
-
----
-
 ## Why Claude Is Central
 
 HIPAA compliance is a **reasoning problem**, not a pattern matching problem.
 
 Claude powers every agent because:
 
-1. **Combination risk detection** — Claude understands that `zip + DOB + gender` together identify 87% of Americans, even though no single field is PHI. Regex doesn't know this.
+1. **Combination risk detection** — Claude understands that `zip + DOB + gender` together can re-identify most individuals, even though no single field is PHI. Regex does not understand this.
 
-2. **Legal citation generation** — Every finding cites the exact 45 CFR section violated and explains the real-world consequence in plain English a developer can act on.
+2. **Legal citation generation** — Every finding cites the exact 45 CFR section and explains the compliance consequence in plain English a developer can act on.
 
-3. **HIPAA-compliant fix generation** — Claude generates fixes that are both technically correct and legally compliant — not just syntactically different. The fix satisfies the regulation.
+3. **Compliant fix generation** — Claude generates fixes that are both technically correct and compliance-aligned — not just syntactically different.
 
-4. **Honest verification** — The re-scan verifier uses `VERIFIED / PARTIAL / FAILED / BLOCKED_BY_MISSING_CONTEXT` statuses and never claims a violation is fixed without actually reading the fixed code.
+4. **Honest verification** — The re-scan verifier uses `VERIFIED / PARTIAL / FAILED / BLOCKED_BY_MISSING_CONTEXT` statuses and never claims a violation is fixed without reading the fixed code.
 
 ---
 
@@ -232,7 +229,7 @@ Claude powers every agent because:
 - 45 CFR 164.312(b) — Audit Controls
 - 45 CFR 164.312(e)(1) — Transmission Security
 - 45 CFR 164.502(b) — Minimum Necessary Standard
-- 45 CFR 164.514(b) — De-identification Methods (Safe Harbor + Expert Determination)
+- 45 CFR 164.514(b) — De-identification Methods
 - 45 CFR 164.308(b)(1) — Business Associate Agreements
 - HITECH §13402 — Breach Notification
 
@@ -241,8 +238,9 @@ Claude powers every agent because:
 ## Built With
 
 - **GitLab Duo Agent Platform** — flow orchestration and agent runtime
-- **Claude (via GitLab Duo)** — AI reasoning engine for all 5 agents
+- **Claude (via GitLab Duo)** — reasoning engine for all 5 agents
 - **GitLab API** — MR diff reading, commit creation, MR creation, label enforcement
+- **Flask** — local demo web application
 
 ---
 
