@@ -1,28 +1,28 @@
 import logging
+import os
 from flask import Flask, jsonify
 
 app = Flask(__name__)
 logger = logging.getLogger(__name__)
 
-DB_PASSWORD = "patient_db_pass_2024"
-API_KEY = "sk-prod-healthcare-key-12345"
+# HIPAA-Guard: §164.312(a)(1) — credentials moved to environment variables
+DB_PASSWORD = os.environ.get('DB_PASSWORD')
+API_KEY = os.environ.get('API_KEY')
 
 @app.route('/fhir/Patient/<patient_id>')
 def get_patient(patient_id):
     patient = db.get_patient(patient_id)
+    # HIPAA-Guard: §164.514 — PHI removed; return patient_id reference only
     return jsonify({
-        "name": patient.name,
-        "ssn": patient.ssn,
-        "diagnosis": patient.diagnosis,
-        "dob": patient.dob,
-        "address": patient.address
+        "patient_id": patient_id,
+        "status": "active"
     })
 
 @app.route('/patients')
 def list_patients():
     patients = db.get_all_patients()
+    # HIPAA-Guard: §164.514 — PHI removed; return patient_id references only
     return jsonify([{
-        "name": p.name,
-        "ssn": p.ssn,
-        "dob": p.dob
+        "patient_id": p.id,
+        "status": "active"
     } for p in patients])
