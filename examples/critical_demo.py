@@ -10,25 +10,32 @@ API_KEY = "sk-prod-healthcare-key-12345"
 
 @app.route('/fhir/Patient/<patient_id>')
 def get_patient(patient_id):
-    # VIOLATION 2: No authentication check before returning PHI
+    # HIPAA-Guard: §164.312(a)(1) — authentication required before PHI access
+    if not authenticate_request():
+        return jsonify({"error": "Unauthorized"}), 401
+    
+    if not authorize_patient_access(patient_id):
+        return jsonify({"error": "Forbidden"}), 403
+    
     patient = db.get_patient(patient_id)
     
-    # VIOLATION 3: Full PHI returned without access control
+    # HIPAA-Guard: §164.514(b) — remove direct identifiers, minimize exposure
     return jsonify({
-        "name": patient.name,
-        "ssn": patient.ssn,
-        "diagnosis": patient.diagnosis,
-        "dob": patient.dob,
-        "address": patient.address
+        "patient_id": patient_id,
+        "birth_year": patient.dob[:4] if patient.dob else None,
+        "diagnosis_code": patient.diagnosis_code
     })
 
 @app.route('/patients')
 def list_patients():
-    # VIOLATION 4: All patients returned with full PHI — no minimum necessary
-    logger.info("Patient list accessed")
+    # HIPAA-Guard: §164.312(a)(1) — authentication required
+    if not authenticate_request():
+        return jsonify({"error": "Unauthorized"}), 401
+    
+    # HIPAA-Guard: §164.502(b) — minimum necessary principle
+    logger.info("Patient list accessed by user")
     patients = db.get_all_patients()
     return jsonify([{
-        "name": p.name,
-        "ssn": p.ssn,
-        "dob": p.dob
+        "patient_id": p.id,
+        "initials": p.name[0] if p.name else None
     } for p in patients])
