@@ -1,4 +1,4 @@
-# HIPAA-Guard Advisor 🔐
+# HIPAA-Guard 🔐
 
 > **AI enforcement layer for healthcare code. Detect. Explain. Block. Fix.**
 
@@ -62,36 +62,37 @@ Most compliance tools catch obvious PHI. HIPAA-Guard uses Claude to catch what o
 🔐 HIPAA-Guard Compliance Report
 
 Executive Summary
-MR !4 introduces three blocking HIPAA violations: CRITICAL third-party PHI
-transmission to Sentry without a Business Associate Agreement, HIGH-severity
-SSN and patient name logging in plaintext, and HIGH re-identification risk
-from a ZIP + DOB + gender combination. All violations auto-remediated in
-fix MR !6.
+MR !12 introduces three blocking HIPAA violations: CRITICAL SSN exposed in
+unencrypted API responses, CRITICAL complete PHI set disclosure, and CRITICAL
+re-identification triplet in bulk patient list. All violations auto-remediated
+in fix MR !13.
 
 Overall Risk:       CRITICAL 🔴
-Compliance Score:   0/100 → 100/100 (after fix)
-Merge Status:       🚫 BLOCKED (MR !4) / ✅ APPROVED (fix MR !6)
-Auto-Fix Status:    Created — MR !6
+Compliance Score:   0/100 → 95/100 (after fix)
+Merge Status:       🚫 BLOCKED (MR !12) / ✅ APPROVED (fix MR !13)
+Auto-Fix Status:    Created — MR !13
 
-CRITICAL  Third-party PHI leak — process_patient.py:8
-Rule:     45 CFR §164.502(a), §164.308(b)(1)
-Fix:      Remove PHI from Sentry payload. Send neutral event metadata only.
+CRITICAL  SSN Exposure — examples/level4_demo.py:15,26
+Rule:     45 CFR §164.502(a), §164.312(a)(1)
+Fix:      Remove SSN from API responses. Use patient_id references only.
 
-HIGH      SSN logged in plaintext — process_patient.py:7
-Rule:     45 CFR §164.312(b) — Audit Controls
-Fix:      Replace with patient_id reference only.
+CRITICAL  Complete PHI Set Disclosure — examples/level4_demo.py:14-18
+Rule:     45 CFR §164.514(b), §164.312(e)(1)
+Fix:      Redesign API to return only de-identified metadata.
 
-HIGH      Re-identification risk — process_patient.py:12
+CRITICAL  Re-identification Risk — examples/level4_demo.py:24-27
 Rule:     45 CFR §164.514(b)(2) — Safe Harbor De-identification
-Fix:      3-digit ZIP prefix, age_range instead of exact DOB.
+Fix:      Remove direct identifiers. Implement Safe Harbor de-identification.
 
 Verification
-All three violations resolved in fix MR !6. Only compliance-related
-lines changed. Business logic preserved. Score: 0/100 → 100/100.
+All three violations resolved in fix MR !13. Only compliance-related
+lines changed. Business logic preserved. Score: 0/100 → 95/100.
 
-Final Recommendation: DO NOT MERGE MR !4
-                      Review and merge fix MR !6 instead.
+Final Recommendation: DO NOT MERGE MR !12
+                      Review and merge fix MR !13 instead.
 ```
+
+See [OUTPUTS.md](OUTPUTS.md) for full demo screenshots.
 
 ---
 
@@ -130,6 +131,8 @@ MR opened / @mention in issue
   └────────────────────────────────────────────┘
 ```
 
+See [ARCHITECTURE.md](ARCHITECTURE.md) for full diagrams.
+
 ---
 
 ## Merge Enforcement
@@ -150,16 +153,21 @@ Claude's risk classification directly controls GitLab merge policy:
 
 See [TESTING.md](TESTING.md) for full step-by-step instructions.
 
-**Quick start:**
+**Quick start — from a Merge Request:**
 
-1. Open any MR in this project
-2. Post a comment:
 ```
-@ai-hipaa-guard-gitlab-ai-hackathon please scan this MR for HIPAA violations
+@ai-hipaa-guard-gitlab-ai-hackathon please scan merge request !<MR_NUMBER> in project 80354045 for HIPAA violations.
 ```
-3. Watch the compliance report appear automatically
 
-The `examples/` folder contains ready-made test files at every severity level — use them to trigger live scans.
+The `examples/` folder contains ready-made test files at every severity level:
+
+| File | Expected Result |
+|---|---|
+| `examples/critical_demo.py` | 🔴 CRITICAL — merge blocked, auto-fix MR created |
+| `examples/high_demo.py` | 🟠 HIGH — review required |
+| `examples/medium_demo.py` | 🟡 MEDIUM — warning posted |
+| `examples/low_demo.py` | 🟢 LOW — informational |
+| `examples/clean_demo.py` | ✅ CLEAN — 100/100, approved |
 
 ---
 
@@ -172,18 +180,25 @@ krishnap0508/
 ├── flows/
 │   └── hipaa-guard.flow.yml        ← 5-agent enforcement flow
 ├── examples/
+│   ├── base_demo.py                ← Base healthcare code template
 │   ├── critical_demo.py            ← Triggers CRITICAL findings + merge block
 │   ├── high_demo.py                ← Triggers HIGH findings
 │   ├── medium_demo.py              ← Triggers MEDIUM warning
 │   ├── low_demo.py                 ← Triggers LOW informational
-│   └── clean_demo.py              ← Passes with 100/100
+│   └── clean_demo.py               ← Passes with 100/100
+├── outputs/
+│   └── *.png                       ← 15 live demo screenshots
 ├── static/
-│   └── hipaa-guard_logoi.png       ← Project logo
+│   └── hipaa-guard_logo.png        ← Project logo
 ├── app.py                          ← Local demo web application (Flask)
-├── process_patient.py              ← Sample healthcare code for demos
+├── .ai-catalog-mapping.json        ← GitLab AI Catalog registration
 ├── requirements.txt
 ├── LICENSE
-└── README.md
+├── README.md
+├── TESTING.md                      ← Step-by-step testing guide
+├── ARCHITECTURE.md                 ← System architecture and flow diagrams
+├── PROJECT_STRUCTURE.MD            ← Annotated file tree
+└── OUTPUTS.md                      ← Live demo screenshots and results
 ```
 
 ---
@@ -226,7 +241,8 @@ Claude powers every agent because:
 - 45 CFR 164.312(a)(2)(iv) — Encryption and Decryption
 - 45 CFR 164.312(b) — Audit Controls
 - 45 CFR 164.312(e)(1) — Transmission Security
-- 45 CFR 164.502(b) — Minimum Necessary Standard
+- 45 CFR 164.502(a) — Minimum Necessary Standard
+- 45 CFR 164.502(e) — Disclosures to Business Associates
 - 45 CFR 164.514(b) — De-identification Methods
 - 45 CFR 164.308(b)(1) — Business Associate Agreements
 - HITECH §13402 — Breach Notification
