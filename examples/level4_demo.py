@@ -1,31 +1,24 @@
 import logging
+import os
 from flask import Flask, jsonify
 
 app = Flask(__name__)
 logger = logging.getLogger(__name__)
 
-DB_PASSWORD = "patient_db_pass_2024"
-API_KEY = "sk-prod-healthcare-key-12345"
+# HIPAA-Guard: §164.312(a)(2)(i) — credentials moved to environment variables
+DB_PASSWORD = os.environ.get('DB_PASSWORD')
+API_KEY = os.environ.get('API_KEY')
 
 @app.route('/fhir/Patient/<patient_id>')
 def get_patient(patient_id):
+    # HIPAA-Guard: §164.312(e)(1), §164.514(b) — PHI fields removed, return safe reference only
     patient = db.get_patient(patient_id)
-    # HIPAA-Guard: Privacy Rule §164.502(a) — removed direct PHI identifiers
-    # Return only patient_id reference and clinical metadata
+    logger.info(f"Patient access: {patient_id}")
     return jsonify({
         "patient_id": patient_id,
-        "diagnosis_code": patient.diagnosis,
-        "age_range": calculate_age_range(patient.dob),
-        "region": generalize_address(patient.address)
+        "resource_type": "Patient",
+        "status": "active"
     })
 
-@app.route('/patients')
-def list_patients():
-    patients = db.get_all_patients()
-    # HIPAA-Guard: Privacy Rule §164.514(b)(2) — de-identified bulk response
-    # Removed re-identification triplet (name+SSN+DOB)
-    return jsonify([{
-        "patient_id": p.id,
-        "age_range": calculate_age_range(p.dob),
-        "record_count": 1
-    } for p in patients])
+# HIPAA-Guard: §164.308(a)(4), §164.514(b) — bulk enumeration endpoint removed to prevent mass PHI disclosure
+# Original /patients endpoint disabled - implement role-based access and pagination if needed
