@@ -12,7 +12,7 @@ Real output from HIPAA-Guard running on GitLab MR !12.
 
 Developer mentions HIPAA-Guard in the MR. The flow activates instantly.
 
-![01_flow_triggered](outputs/01_flow_triggered.png)
+![01_flow_triggered](output/01_flow_triggered.png)
 
 > *"✅ HIPAA-Guard has started. You can view progress here."*
 
@@ -22,7 +22,7 @@ Developer mentions HIPAA-Guard in the MR. The flow activates instantly.
 
 Live view of all 5 agents running in sequence with structured output.
 
-![02_agent_session](outputs/02_agent_session.png)
+![02_agent_session](output/02_agent_session.png)
 
 - Agent 1 reads the actual MR diff (`scan_mode: real_diff`)
 - Agent 2 classifies all 3 findings as CRITICAL
@@ -36,7 +36,7 @@ Live view of all 5 agents running in sequence with structured output.
 
 Agent 2 produces structured classification with 45 CFR citations per finding.
 
-![03_agent_reasoning](outputs/03_agent_reasoning.png)
+![03_agent_reasoning](output/03_agent_reasoning.png)
 
 ---
 
@@ -44,7 +44,7 @@ Agent 2 produces structured classification with 45 CFR citations per finding.
 
 Agent 3 reads the exact file, applies minimal fixes, and pushes to `duo/fix/hipaa-guard-12`.
 
-![04_autofix_commit](outputs/04_autofix_commit.png)
+![04_autofix_commit](output/04_autofix_commit.png)
 
 - Removed SSN, DOB, name, address from API responses
 - Replaced with de-identified metadata (`patient_id`, `age_range`, `region`)
@@ -56,7 +56,7 @@ Agent 3 reads the exact file, applies minimal fixes, and pushes to `duo/fix/hipa
 
 Agent 5 posts the full compliance report directly on MR !12.
 
-![05_compliance_report](outputs/05_compliance_report.png)
+![05_compliance_report](output/05_compliance_report.png)
 
 | Field | Value |
 |---|---|
@@ -71,7 +71,7 @@ Agent 5 posts the full compliance report directly on MR !12.
 
 Three CRITICAL violations with exact file locations, rules, and fixes.
 
-![06_top_findings](outputs/06_top_findings.png)
+![06_top_findings](output/06_top_findings.png)
 
 | Finding | Location | Rule |
 |---|---|---|
@@ -85,7 +85,7 @@ Three CRITICAL violations with exact file locations, rules, and fixes.
 
 Agent 4 confirms all violations resolved. Score improved from 0 to 95.
 
-![07_verification](outputs/07_verification.png)
+![07_verification](output/07_verification.png)
 
 > *"All 3 CRITICAL findings resolved in MR !13. Only compliance-related lines changed — business logic preserved."*
 
@@ -97,7 +97,7 @@ Agent 4 confirms all violations resolved. Score improved from 0 to 95.
 
 The `hipaa::blocked` label applied automatically by Claude's risk classification.
 
-![08_full_mr_view](outputs/08_full_mr_view.png)
+![08_full_mr_view](output/08_full_mr_view.png)
 
 ---
 
@@ -105,7 +105,7 @@ The `hipaa::blocked` label applied automatically by Claude's risk classification
 
 The Advisor appears in the GitLab Duo Chat agent selector alongside other agents.
 
-![09_advisor_agent](outputs/09_advisor_agent.png)
+![09_advisor_agent](output/09_advisor_agent.png)
 
 ---
 
@@ -113,7 +113,7 @@ The Advisor appears in the GitLab Duo Chat agent selector alongside other agents
 
 Developer asks why their MR was blocked. Claude explains with citations inside the MR view.
 
-![10_advisor_explaining](outputs/10_advisor_explaining.png)
+![10_advisor_explaining](output/10_advisor_explaining.png)
 
 > *"Your MR !12 is blocked because it exposes three CRITICAL/HIGH HIPAA violations."*
 > *45 CFR §164.502(e), §164.312(b), §164.514(b)(2)*
@@ -124,7 +124,7 @@ Developer asks why their MR was blocked. Claude explains with citations inside t
 
 HIPAA-Guard opened MR !13 with a complete remediation description, violations resolved list, and follow-up instructions.
 
-![11_autofix_mr_description](outputs/11_autofix_mr_description.png)
+![11_autofix_mr_description](output/11_autofix_mr_description.png)
 
 - ✅ CRITICAL: Removed SSN, DOB, diagnosis, address from `/fhir/Patient`
 - ✅ CRITICAL: Removed SSN, DOB, name from `/patients` bulk endpoint
@@ -137,7 +137,7 @@ HIPAA-Guard opened MR !13 with a complete remediation description, violations re
 
 Pipeline passed. MR is ready to merge with one click.
 
-![12_autofix_mr_ready](outputs/12_autofix_mr_ready.png)
+![12_autofix_mr_ready](output/12_autofix_mr_ready.png)
 
 - ✅ Pipeline #2404135925 passed
 - ✅ Ready to merge
@@ -149,7 +149,7 @@ Pipeline passed. MR is ready to merge with one click.
 
 Companion Flask app running at `http://localhost:5001`.
 
-![13_local_app_landing](outputs/13_local_app_landing.png)
+![13_local_app_landing](output/13_local_app_landing.png)
 
 ---
 
@@ -157,7 +157,7 @@ Companion Flask app running at `http://localhost:5001`.
 
 Paste code and click Run Demo Scan — instant compliance report.
 
-![14_local_app_scan](outputs/14_local_app_scan.png)
+![14_local_app_scan](output/14_local_app_scan.png)
 
 - Findings: 3 | Critical: 2 | High: 1
 - Recommendation: Block and remediate
@@ -168,7 +168,7 @@ Paste code and click Run Demo Scan — instant compliance report.
 
 Each finding card shows severity, why it matters, developer impact, safer action, and flagged code.
 
-![15_local_app_findings](outputs/15_local_app_findings.png)
+![15_local_app_findings](output/15_local_app_findings.png)
 
 ---
 
