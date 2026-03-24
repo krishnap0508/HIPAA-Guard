@@ -3,8 +3,8 @@
   public: true
 
   definition:
-  version: v1
-  environment: ambient
+    version: v1
+    environment: ambient
 
   components:
     - name: "phi_scanner"
