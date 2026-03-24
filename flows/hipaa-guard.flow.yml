@@ -1,10 +1,10 @@
-  name: "HIPAA-Guard"
-  description: "HIPAA-Guard is an AI enforcement layer for GitLab that detects PHI risk in merge requests, explains violations with Claude-powered reasoning, generates compliant fixes, verifies whether those fixes worked, and prevents unsafe healthcare code from being merged."
-  public: true
+name: "HIPAA-Guard"
+description: "HIPAA-Guard is an AI enforcement layer for GitLab that detects PHI risk in merge requests, explains violations with Claude-powered reasoning, generates compliant fixes, verifies whether those fixes worked, and prevents unsafe healthcare code from being merged."
+public: true
 
-  definition:
-    version: v1
-    environment: ambient
+definition:
+  version: v1
+  environment: ambient
 
   components:
     - name: "phi_scanner"
