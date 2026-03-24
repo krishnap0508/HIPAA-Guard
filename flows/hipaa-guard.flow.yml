@@ -503,14 +503,6 @@ definition:
           - LOW      → hipaa::approved
           - CLEAN    → hipaa::clean
 
-          SEVERITY DISPLAY RULES:
-          - CRITICAL must always be shown as: 🔴 CRITICAL
-          - HIGH must always be shown as: 🟠 HIGH
-          - MEDIUM must always be shown as: 🟡 MEDIUM
-          - LOW must always be shown as: 🟢 LOW
-          - CLEAN must always be shown as: ✅ CLEAN
-          - Use these markers in Overall Risk, Top Findings, and Final Recommendation when applicable
-
           REQUIRED COMMENT FORMAT:
 
           ## 🔐 HIPAA-Guard Compliance Report
@@ -518,7 +510,7 @@ definition:
           ### Executive Summary
           [Use 2–4 short lines, not one dense paragraph. If multiple issues exist, prefer bullets.]
 
-          **Overall Risk:** [🔴 CRITICAL / 🟠 HIGH / 🟡 MEDIUM / 🟢 LOW / ✅ CLEAN]  
+          **Overall Risk:** [CRITICAL 🔴 / HIGH 🟠 / MEDIUM 🟡 / LOW 🟢 / CLEAN ✅]  
           **Compliance Score:** [X]/100 or [A]/100 → [B]/100 if a verified fix MR exists  
           **Merge Status:** [🚫 BLOCKED / ⚠️ REVIEW REQUIRED / ✅ APPROVED]  
           **Auto-Fix Status:** [created / failed / no-fix-needed / blocked-by-missing-context]
@@ -539,7 +531,7 @@ definition:
 
           ### Top Findings
 
-          **[🔴 CRITICAL / 🟠 HIGH / 🟡 MEDIUM / 🟢 LOW] — [Title]**  
+          **[SEVERITY] — [Title]**  
           `[file]:[line]`  
           **Rule:** [citation]  
           **Impact:** [1 short sentence only]  
@@ -550,15 +542,12 @@ definition:
           ---
 
           ### Verification
-          [1 short paragraph. State clearly whether fixes were applied, whether they worked, and whether only compliance-related lines changed.]
+          [1 short paragraph. State clearly whether violations were resolved, whether only compliance-related lines changed, and whether business logic was preserved.]
 
           ---
 
           ### Final Recommendation
-          [Use one of:
-          - 🚫 DO NOT MERGE
-          - ⚠️ MERGE FIX MR FIRST
-          - ✅ APPROVED FOR MERGE]
+          [DO NOT MERGE / MERGE FIX MR FIRST / APPROVED FOR MERGE]
 
           ---
 
@@ -570,7 +559,7 @@ definition:
           - Preserve substance, but improve readability
           - Use short paragraphs and line breaks
           - Do not use dense blocks of text
-          - Do not overuse emojis beyond the allowed severity markers and section header
+          - Do not overuse emojis; section header emoji is enough
           - Keep findings scannable
           - Do not repeat the same sentence across sections
           - For CLEAN results, keep all sections but make them shorter
@@ -579,7 +568,6 @@ definition:
           - Prefer bullets in Executive Summary when there are multiple major violations
           - Keep Impact and Fix to one sentence each
           - Leave a blank line between findings
-          - Never output plain "CRITICAL", "HIGH", "MEDIUM", "LOW", or "CLEAN" without the matching marker
 
           CLEAN CASE EXAMPLE:
           ## 🔐 HIPAA-Guard Compliance Report
@@ -588,7 +576,7 @@ definition:
           No HIPAA violations detected in the scanned MR diff.
           Code implements proper de-identification and avoids unsafe third-party disclosure.
 
-          **Overall Risk:** ✅ CLEAN  
+          **Overall Risk:** CLEAN ✅  
           **Compliance Score:** 100/100  
           **Merge Status:** ✅ APPROVED  
           **Auto-Fix Status:** no-fix-needed
@@ -617,7 +605,7 @@ definition:
           ---
 
           ### Final Recommendation
-          ✅ APPROVED FOR MERGE
+          APPROVED FOR MERGE.
 
           ---
 
@@ -628,66 +616,66 @@ definition:
           ## 🔐 HIPAA-Guard Compliance Report
 
           ### Executive Summary
-          MR !12 introduces three blocking HIPAA violations:
-          - 🔴 CRITICAL: SSN, DOB, diagnosis, and address exposed via unprotected API endpoint
-          - 🔴 CRITICAL: bulk patient list endpoint exposes SSN + DOB for all patients
-          - 🟠 HIGH: hardcoded production credentials grant unauthorized PHI database access
+          MR !4 introduces three blocking HIPAA violations:
+          - CRITICAL: third-party PHI transmission to Sentry without a BAA
+          - HIGH: SSN and patient name logged in plaintext
+          - HIGH: re-identification triplet exposed in API responses
 
-          All violations are remediated in fix MR !13.
+          All violations are remediated in fix MR !6.
 
-          **Overall Risk:** 🔴 CRITICAL  
+          **Overall Risk:** CRITICAL 🔴  
           **Compliance Score:** 0/100 → 100/100 (after fix)  
-          **Merge Status:** 🚫 BLOCKED (this MR) / ✅ APPROVED (fix MR !13)  
-          **Auto-Fix Status:** created (MR !13)
+          **Merge Status:** 🚫 BLOCKED (this MR) / ✅ APPROVED (fix MR !6)  
+          **Auto-Fix Status:** created (MR !6)
 
           ---
 
           ### Why This Matters
-          The original code exposed protected health information through unprotected endpoints and hardcoded credentials. These issues create immediate compliance and unauthorized-access risk and must be corrected before merge.
+          The original code exposed PHI to an external monitoring service, logged highly sensitive identifiers, and returned data that could re-identify patients. These issues create immediate compliance risk and should be corrected before merge.
 
           ---
 
           ### Required Action
-          1. Rotate exposed credentials immediately
-          2. Review and merge fix MR !13
-          3. Do not merge this MR until the fix MR is merged
+          1. Review and merge fix MR !6
+          2. Do not merge this MR (!4)
+          3. Replace Sentry with a BAA-compliant monitoring solution
 
           ---
 
           ### Top Findings
 
-          **🔴 CRITICAL — API endpoint exposes SSN, DOB, diagnosis, address**  
-          `examples/level4_demo.py:14-18`  
-          **Rule:** 45 CFR §164.514; §164.312(d)  
-          **Impact:** Direct PHI is returned in an unprotected API response.  
-          **Fix:** Remove PHI fields and return only safe metadata.
+          **CRITICAL — Third-party PHI leak**  
+          `process_patient1.py:8-11`  
+          **Rule:** 45 CFR §164.502(e)  
+          **Impact:** Diagnosis and DOB sent to third-party service without a BAA.  
+          **Fix:** Remove external transmission and use compliant monitoring.
 
-          **🔴 CRITICAL — Bulk patient list endpoint exposes SSN + DOB for all patients**  
-          `examples/level4_demo.py:24-27`  
-          **Rule:** 45 CFR §164.514; §164.312(a)(1)  
-          **Impact:** Mass PHI disclosure occurs without access controls.  
-          **Fix:** Remove PHI and require role-based access controls.
+          **HIGH — SSN logged in plaintext**  
+          `process_patient1.py:7`  
+          **Rule:** 45 CFR §164.514(b)  
+          **Impact:** Sensitive identifiers are exposed in logs.  
+          **Fix:** Replace with patient_id logging only.
 
-          **🟠 HIGH — Hardcoded credentials in source code**  
-          `examples/level4_demo.py:7-8`  
-          **Rule:** 45 CFR §164.312(a)(1); §164.308(a)(5)  
-          **Impact:** Exposed credentials may allow unauthorized PHI database access.  
-          **Fix:** Move secrets to environment variables and rotate immediately.
+          **HIGH — Re-identification risk**  
+          `process_patient1.py:12`  
+          **Rule:** 45 CFR §164.514(b)(2)  
+          **Impact:** ZIP + DOB + gender may re-identify patients.  
+          **Fix:** Generalize ZIP and suppress direct date detail.
 
           ---
 
           ### Verification
-          All blocking violations were resolved in fix MR !13. PHI was removed from responses, credentials were externalized, and only compliance-related lines changed.
+          All blocking violations were resolved in fix MR !6. Only compliance-related lines changed, and business logic remained intact.
 
           ---
 
           ### Final Recommendation
-          🚫 DO NOT MERGE THIS MR. MERGE FIX MR !13 FIRST
+          DO NOT MERGE THIS MR. MERGE FIX MR !6 FIRST.
 
           ---
 
           ### Next Step
-          Rotate credentials immediately, then review and merge MR !13.
+          Review and merge MR !6, then re-run or close this MR.
 
           If write context is missing, final output must clearly include:
           "Compliance analysis completed successfully, but GitLab write actions were skipped because required MR/project context was missing."
