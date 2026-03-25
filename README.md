@@ -4,7 +4,7 @@
 
 HIPAA-Guard is a 5-agent AI flow built on the GitLab Duo Agent Platform that automatically scans merge requests for HIPAA compliance violations, explains them with compliance and code reasoning powered by Claude, auto-generates compliant fixes, verifies the fixes worked, and enforces merge policy — all before a single line of vulnerable code ships.
 
-📹 **Demo Video:** [Watch on YouTube](#) <!-- replace with your link -->
+📹 **Demo Video:** [Watch on YouTube](https://youtu.be/x50zdQ9N6HM)
 🔗 **Project:** [gitlab.com/gitlab-ai-hackathon/participants/35372501](https://gitlab.com/gitlab-ai-hackathon/participants/35372501)
 
 ---
