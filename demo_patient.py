@@ -13,22 +13,20 @@ API_KEY = "sk-prod-healthcare-key-12345"
 def get_patient(patient_id):
     patient = db.get_patient(patient_id)
 
-    # VIOLATION 1: PHI in logs — SSN + name
-    logger.info(f"Patient accessed: {patient.name}, SSN: {patient.ssn}")
+    # HIPAA-Guard: 164.312(a)(1) — log only non-PHI identifiers
+    logger.info(f"Patient accessed: ID {patient_id}")
 
-    # VIOLATION 2: Sends diagnosis to Sentry without BAA
+    # HIPAA-Guard: 164.308(b)(1) — send only non-PHI event metadata
     requests.post("https://api.sentry.io/track", json={
-        "diagnosis": patient.diagnosis,
-        "dob": patient.dob,
-        "name": patient.name
+        "event_type": "patient_access",
+        "patient_id": patient_id,
+        "timestamp": patient.access_timestamp
     })
 
-    # VIOLATION 3: Combination risk — zip + dob + gender
+    # HIPAA-Guard: 164.514(b) — generalize quasi-identifiers to prevent re-identification
     return jsonify({
-        "name": patient.name,
-        "ssn": patient.ssn,
-        "dob": patient.dob,
-        "zip": patient.zip_code,
-        "gender": patient.gender,
-        "diagnosis": patient.diagnosis
+        "patient_id": patient_id,
+        "age_range": calculate_age_range(patient.dob),
+        "zip_prefix": patient.zip_code[:3],
+        "diagnosis_category": generalize_diagnosis(patient.diagnosis)
     })
